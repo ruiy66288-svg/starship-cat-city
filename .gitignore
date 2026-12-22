@@ -1,0 +1,10 @@
+# Large raw NB3 source sheets & local QA capture shots (not needed at runtime)
+raw_assets/
+shots/
+assets/raw/
+v2/shots/
+v2/assets/raw/
+v2/assets/extracted/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>STARSHIP CAT CITY v2 — Deep-Space Cat Warship</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #141414;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    outline: none;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  #err {
+    position: fixed;
+    left: 8px;
+    bottom: 8px;
+    color: #e66;
+    font: 12px/1.4 monospace;
+    white-space: pre-wrap;
+    z-index: 12;
+  }
+  #dbg {
+    position: fixed;
+    left: 10px;
+    top: 10px;
+    display: none;
+    pointer-events: none;
+    background: #141414;
+    color: #f4f4f4;
+    border: 1px solid #f4f4f4;
+    padding: 4px 8px;
+    font: 12px/1.2 monospace;
+    letter-spacing: 0.5px;
+    z-index: 9;
+  }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Starship Cat City v2 WebGL2 view"></canvas>
+<div id="dbg"></div>
+<pre id="err"></pre>
+<script>
+  addEventListener('error', (e) => {
+    const el = document.getElementById('err');
+    if (el) el.textContent = String(e.message || e);
+  });
+  addEventListener('unhandledrejection', (e) => {
+    const el = document.getElementById('err');
+    if (el) el.textContent = String((e.reason && e.reason.stack) || e.reason);
+  });
+</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
