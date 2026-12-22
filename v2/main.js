@@ -7,6 +7,7 @@ import {
   buildPalette, registerPalette, clamp, makeRng,
   createUiTheme, panel, uiText, font, FONT_UI, FONT_TINY, FONT_BOLD,
 } from '../engine/pixelcore.js';
+import { FONT_CN, FONT_CN_BOLD } from './assets/cn_font.js';
 
 import {
   W, H, SHIP_X, SHIP_RIGHT, COL_X, COL_W, MERGED_W, DECK0_Y, DECK_H, MAX_ROOM_LEVEL,
@@ -32,22 +33,25 @@ const PAL_1BIT = buildPalette({
 registerPalette('mono8', PAL_MONO8);
 registerPalette('mono1bit', PAL_1BIT);
 
-const SHELL_BADGE = { steel: 'STL', glass: 'GLS', cantilever: 'CNT' };
+const SHELL_BADGE = { steel: '钢', glass: '玻', cantilever: '挂' };
 const PICKER_LABEL = {
-  reactor: 'REACTOR',
-  grapple: 'GRAPPLE',
-  fish: 'FISH BAR',
-  wash: 'WASH SPA',
-  catnip: 'CATNIP O2',
-  bunk: 'BOX BUNK',
-  turret: 'TURRET',
-  bridge: 'BRIDGE',
+  reactor: '反应堆',
+  grapple: '抓钩舱',
+  fish: '拉面鱼吧',
+  wash: '零重澡堂',
+  catnip: '猫薄荷舱',
+  bunk: '纸箱宿舍',
+  turret: '激光炮台',
+  bridge: '舰桥中控',
 };
 const DEBUG_VIEWS = ['final', 'light', 'normal', 'occluder'];
+const DEBUG_VIEW_CN = { final: '成品', light: '光影', normal: '法线', occluder: '遮挡' };
 
 const FOOTER_Y = 598; // Slim 42px default footer strip
-const PICKER_Y = 530; // Compact 2x4 monochrome room picker bar (bottom 110px only)
-const INSPECTOR_Y = 556; // Compact 1-row room inspector strip above footer
+const PICKER_Y = 522; // Compact 2x4 monochrome room picker bar (bottom 118px)
+const PICKER_CELL_W = 86;
+const PICKER_CELL_H = 47;
+const INSPECTOR_Y = 550; // Compact 1-row room inspector strip above footer (48px)
 
 // ---- 2. Scene Factory ----
 const warshipV2Scene = (app) => {
@@ -257,7 +261,7 @@ const warshipV2Scene = (app) => {
     if (uiState.debugMode === 0) {
       el.style.display = 'none';
     } else {
-      el.textContent = `VIEW: ${DEBUG_VIEWS[uiState.debugMode].toUpperCase()}  ·  PRESS [G] OR CLICK TO EXIT`;
+      el.textContent = `调试视图：${DEBUG_VIEW_CN[DEBUG_VIEWS[uiState.debugMode]] || DEBUG_VIEWS[uiState.debugMode]}  ·  按 [G] 或点击退出`;
       el.style.display = 'block';
     }
   }
@@ -273,19 +277,19 @@ const warshipV2Scene = (app) => {
     uiState.debugMode = (uiState.debugMode + 1) % DEBUG_VIEWS.length;
     app.renderer.debugView = DEBUG_VIEWS[uiState.debugMode];
     syncDebugBanner();
-    showToast(`DEBUG VIEW: ${DEBUG_VIEWS[uiState.debugMode]}`, 1.5);
+    showToast(`调试视图: ${DEBUG_VIEW_CN[DEBUG_VIEWS[uiState.debugMode]] || DEBUG_VIEWS[uiState.debugMode]}`, 1.5);
   }
 
   function toggleLightMode() {
     uiState.lightMode = uiState.lightMode === 0 ? 1 : 0;
     applyLightMode();
-    showToast(uiState.lightMode === 1 ? 'PALETTE: 1-BIT BAYER' : 'PALETTE: MONO-8 INK', 1.7);
+    showToast(uiState.lightMode === 1 ? '画风切换: 纯 1-BIT 黑白' : '画风切换: 黑白水墨', 1.7);
     playSfx('ui');
   }
 
   function toggleMute() {
     uiState.muted = !uiState.muted;
-    showToast(uiState.muted ? 'AUDIO: MUTED' : 'AUDIO: ON', 1.4);
+    showToast(uiState.muted ? '音效已静音' : '音效已开启', 1.4);
     if (!uiState.muted) playSfx('ui');
   }
 
@@ -296,7 +300,7 @@ const warshipV2Scene = (app) => {
     uiState.mode = 'idle';
     uiState.selectedSlot = null;
     if (shipSurface) syncShipLayer(shipSurface, state, app, true);
-    showToast('SHIP RESET TO MINUTE-1', 2.0);
+    showToast('战舰已重置至开局第1分钟', 2.0);
     playSfx('weld');
   }
 
@@ -320,6 +324,7 @@ const warshipV2Scene = (app) => {
       goldWreckPhase: sum.goldWreckPhase,
       raiderActive: sum.raiderActive,
       spaceItems: state.spaceItems ? state.spaceItems.length : 0,
+      missingGlyphs: typeof font.missingGlyphs === 'function' ? font.missingGlyphs().length : 0,
     });
   }
 
@@ -346,8 +351,8 @@ const warshipV2Scene = (app) => {
         return true;
       }
       const gridTop = PICKER_Y + 18;
-      const cellW = 86;
-      const cellH = 43;
+      const cellW = PICKER_CELL_W;
+      const cellH = PICKER_CELL_H;
       const startX = 8;
       for (let i = 0; i < ROOM_ORDER.length; i++) {
         const gx = i % 4;
@@ -405,11 +410,11 @@ const warshipV2Scene = (app) => {
             targetCamY = 0; // smoothly glide up to watch the Gold Wreck salvage frenzy!
           }
         } else if (gw && gw.phase === 'frenzy') {
-          showToast('DISMANTLING GOLD WRECK...', 1.3);
+          showToast('正在全力拆解黄金废舰...', 1.3);
         } else {
           playSfx('ui');
           const eta = gw ? Math.max(1, Math.ceil(gw.nextSpawnIn || 0)) : 18;
-          showToast(`GOLD WRECK IN ${eta}S`, 1.4);
+          showToast(`黄金废舰还有 ${eta}秒 抵达`, 1.4);
         }
         return true;
       }
@@ -569,7 +574,7 @@ const warshipV2Scene = (app) => {
             unlockAudioOnGesture();
             if (uiState.debugMode !== 0) {
               setDebugModeByName('final');
-              showToast('DEBUG VIEW: OFF', 1.2);
+              showToast('调试视图: 关闭', 1.2);
             } else if (ptr.y >= getActiveHudTop()) {
               handleUiClick(ptr.x, ptr.y);
               uiState.dragActive = false;
@@ -678,20 +683,20 @@ const warshipV2Scene = (app) => {
       const sum = getWorldSummary(state);
 
       // =========================================================================
-      // 1) TOP-LEFT SAFE TELEMETRY (x=8..172; right half x=180..360 clean for WeChat!)
+      // 1) TOP-LEFT SAFE TELEMETRY (x=8..178; right half clean for WeChat capsule!)
       // =========================================================================
-      uiText(ui, `ALLOY ${sum.alloy}`, 8, 8, uiTheme, { font: FONT_BOLD });
-      uiText(ui, `+${sum.alloyPerSec}/S  DECK ${sum.decks}  CATS ${sum.activeCats}/${sum.maxCats}`, 8, 22, uiTheme, { font: FONT_TINY, color: cDim });
-      const badgeLine = `${is1Bit ? '1-BIT' : 'MONO-8'}${sum.mergedCount > 0 ? `  2U:${sum.mergedCount}` : ''}${sum.synergyCount > 0 ? `  SYN:${sum.synergyCount}` : ''}`;
-      uiText(ui, badgeLine, 8, 32, uiTheme, { font: FONT_TINY, color: cDim });
+      uiText(ui, `合金 ${sum.alloy}`, 8, 5, uiTheme, { font: FONT_CN_BOLD });
+      uiText(ui, `+${sum.alloyPerSec}/秒 ${sum.decks}层 猫${sum.activeCats}/${sum.maxCats}`, 8, 20, uiTheme, { font: FONT_CN, color: cDim });
+      const badgeLine = `${is1Bit ? '纯1-BIT' : '黑白水墨'}${sum.mergedCount > 0 ? ` 合体:${sum.mergedCount}` : ''}${sum.synergyCount > 0 ? ` 联动:${sum.synergyCount}` : ''}`;
+      uiText(ui, badgeLine, 8, 34, uiTheme, { font: FONT_CN, color: cDim });
 
       // =========================================================================
-      // 2) WORLD-PROJECTED LABELS (Rooms, + BUILD, + EXPAND DECK, Bubbles, Floaters)
+      // 2) WORLD-PROJECTED LABELS (Rooms, + 建造, + 扩建, Bubbles, Floaters)
       // =========================================================================
       for (let d = 0; d < decks.length; d++) {
         const deckTopScr = DECK0_Y + d * DECK_H - cam;
         const floorScr = deckFloorY(d) - cam;
-        if (floorScr < 44 || deckTopScr > hudTop - 10) continue;
+        if (floorScr < 46 || deckTopScr > hudTop - 10) continue;
 
         const r0 = decks[d].slots[0];
         const r1 = decks[d].slots[1];
@@ -705,109 +710,116 @@ const warshipV2Scene = (app) => {
           const rcx = rx + Math.floor(rw / 2);
 
           if (!rm) {
-            const ly = Math.round(deckTopScr + 32);
-            if (ly >= 44 && ly <= hudTop - 11) {
-              const bw = 38;
+            const ly = Math.round(deckTopScr + 27);
+            if (ly >= 46 && ly <= hudTop - 16) {
+              const bTxt = '+ 建造';
+              const bw = font.measure(bTxt, FONT_CN) + 10;
               const bx = Math.round(rcx - bw / 2);
               const by = ly - 2;
-              ui.rect(bx, by, bw, 9, 0x141414, 0.94);
+              ui.rect(bx, by, bw, 15, 0x141414, 0.94);
               if (is1Bit) {
                 ui.rect(bx, by, bw, 1, 0xf4f4f4, 0.9);
-                ui.rect(bx, by + 8, bw, 1, 0xf4f4f4, 0.9);
+                ui.rect(bx, by + 14, bw, 1, 0xf4f4f4, 0.9);
               }
-              font.draw(ui, '+ BUILD', rcx, ly, { font: FONT_TINY, color: is1Bit ? 0xf4f4f4 : 0xd8d8d8, align: 'center' });
+              font.draw(ui, bTxt, rcx, ly, { font: FONT_CN, color: is1Bit ? 0xf4f4f4 : 0xd8d8d8, align: 'center' });
             }
           } else {
-            const def = ROOM_TYPES[rm.typeId] || { name: rm.typeId.toUpperCase(), grandName: `GRAND ${rm.typeId.toUpperCase()}` };
-            const title = (isMerged ? def.grandName : def.name).toUpperCase();
-            const sy = Math.round(deckTopScr + 2);
-            if (sy >= 42 && sy <= hudTop - 14) {
-              // v1-style crisp chalk-white beveled industrial room placard!
+            const def = ROOM_TYPES[rm.typeId] || { name: rm.typeId, grandName: rm.typeId };
+            const title = isMerged ? def.grandName : def.name;
+            const sy = Math.round(deckTopScr + 1);
+            if (sy >= 44 && sy <= hudTop - 16) {
+              // v1-style crisp chalk-white beveled industrial Chinese room placard!
               const label = `${title} L${rm.lv}`;
-              const tagW = Math.min(rw - 24, label.length * 4 + 8);
+              const textW = font.measure(label, FONT_CN);
+              const hasSyn = Boolean(rm.synergies && rm.synergies.length > 0);
+              const maxTagW = rw - (hasSyn ? 36 : 8);
+              const tagW = Math.min(maxTagW, textW + 8);
               const px = rx + 4;
               // 1px dark drop shadow + beveled chalk-white plate (1px notched corners)
-              ui.rect(px + 1, sy + 10, tagW - 2, 1, 0x141414, 0.9);
-              ui.rect(px + 1, sy, tagW - 2, 10, 0xf4f4f4, 1);
-              ui.rect(px, sy + 1, tagW, 8, 0xf4f4f4, 1);
-              font.draw(ui, label, px + Math.floor(tagW / 2), sy + 3, { font: FONT_TINY, color: 0x141414, align: 'center' });
-              if (rm.synergies && rm.synergies.length > 0) {
-                const sx2 = rx + rw - 21;
-                ui.rect(sx2 + 1, sy, 16, 10, 0x141414, 0.95);
-                ui.rect(sx2, sy + 1, 18, 8, 0x141414, 0.95);
-                ui.rect(sx2 + 1, sy, 16, 1, 0xf4f4f4, 1);
-                ui.rect(sx2 + 1, sy + 9, 16, 1, 0xf4f4f4, 1);
-                font.draw(ui, 'SYN', sx2 + 9, sy + 3, { font: FONT_TINY, color: 0xf4f4f4, align: 'center' });
+              ui.rect(px + 1, sy + 14, tagW - 2, 1, 0x141414, 0.9);
+              ui.rect(px + 1, sy, tagW - 2, 14, 0xf4f4f4, 1);
+              ui.rect(px, sy + 1, tagW, 12, 0xf4f4f4, 1);
+              font.draw(ui, label, px + Math.floor(tagW / 2), sy + 1, { font: FONT_CN, color: 0x141414, align: 'center' });
+              if (hasSyn) {
+                const synTxt = '联动';
+                const synW = font.measure(synTxt, FONT_CN) + 6;
+                const sx2 = rx + rw - synW - 3;
+                ui.rect(sx2 + 1, sy, synW - 2, 14, 0x141414, 0.95);
+                ui.rect(sx2, sy + 1, synW, 12, 0x141414, 0.95);
+                ui.rect(sx2 + 1, sy, synW - 2, 1, 0xf4f4f4, 1);
+                ui.rect(sx2 + 1, sy + 13, synW - 2, 1, 0xf4f4f4, 1);
+                font.draw(ui, synTxt, sx2 + Math.floor(synW / 2), sy + 1, { font: FONT_CN, color: 0xf4f4f4, align: 'center' });
               }
             }
           }
         }
       }
 
-      // `+ EXPAND DECK` Blueprint Label right above bottom thrusters (with crisp #141414 backing pill!)
+      // `+ 扩建第N层` Blueprint Label right above bottom thrusters (with crisp #141414 backing pill!)
       const expRect = getExpandSlotRect(state);
       const expScrY = Math.round(expRect.y - cam);
       if (expScrY >= 46 && expScrY + expRect.h <= hudTop - 2) {
         const expCost = getExpandDeckCost(state);
         const canAfford = (state.alloy || 0) >= expCost;
-        const expTxt = `+ EXPAND DECK ${decks.length + 1} (${expCost})`;
+        const expTxt = `+ 扩建第${decks.length + 1}层 (${expCost}合金)`;
         const expCx = expRect.x + Math.floor(expRect.w / 2);
-        const expPillW = Math.min(expRect.w - 12, expTxt.length * 6 + 12);
+        const expPillW = Math.min(expRect.w - 8, font.measure(expTxt, FONT_CN) + 14);
         const expPx = Math.round(expCx - expPillW / 2);
-        const expPy = expScrY + 7;
-        ui.rect(expPx, expPy, expPillW, 14, 0x141414, 0.94);
+        const expPy = expScrY + 6;
+        ui.rect(expPx, expPy, expPillW, 16, 0x141414, 0.94);
         if (is1Bit || canAfford) {
           ui.rect(expPx, expPy, expPillW, 1, 0xf4f4f4, 0.85);
-          ui.rect(expPx, expPy + 13, expPillW, 1, 0xf4f4f4, 0.85);
+          ui.rect(expPx, expPy + 15, expPillW, 1, 0xf4f4f4, 0.85);
         }
-        font.draw(ui, expTxt, expCx, expScrY + 11, {
-          font: FONT_UI,
+        font.draw(ui, expTxt, expCx, expPy + 2, {
+          font: FONT_CN,
           color: (canAfford || is1Bit) ? 0xf4f4f4 : cDim,
           align: 'center',
         });
       }
 
-      // Cat Speech Bubbles (anchor 11px bubble BOTTOM at bb.y so bubbles sit cleanly ABOVE 22px chibi hats!)
+      // Cat Speech Bubbles (anchor 16px bubble BOTTOM at bb.y so bubbles sit cleanly ABOVE 22px chibi hats!)
+      const maxCamForClamp = getMaxCamY(state);
+      const rightPad = maxCamForClamp > 8 ? 10 : 6;
       const bubbles = state.bubbles || [];
       for (let i = 0; i < bubbles.length; i++) {
         const bb = bubbles[i];
-        const by0 = Math.round(bb.y - cam) - 11;
-        if (by0 < 40 || by0 > hudTop - 14) continue;
-        const txt = String(bb.text || '').toUpperCase();
+        const by0 = Math.round(bb.y - cam) - 16;
+        if (by0 < 46 || by0 > hudTop - 18) continue;
+        const txt = String(bb.text || '');
         if (!txt) continue;
-        const tw = txt.length * 4 + 8;
-        const bx = Math.round(clamp(bb.x - tw / 2, 6, W - tw - 6));
-        ui.rect(bx, by0, tw, 11, 0x141414, 0.94);
+        const tw = font.measure(txt, FONT_CN) + 8;
+        const bx = Math.round(clamp(bb.x - tw / 2, 6, W - tw - rightPad));
+        ui.rect(bx, by0, tw, 16, 0x141414, 0.95);
         ui.rect(bx, by0, tw, 1, 0xf4f4f4, 1);
-        ui.rect(bx, by0 + 10, tw, 1, 0xf4f4f4, 1);
-        ui.rect(bx, by0, 1, 11, 0xf4f4f4, 1);
-        ui.rect(bx + tw - 1, by0, 1, 11, 0xf4f4f4, 1);
-        font.draw(ui, txt, bx + 4, by0 + 3, { font: FONT_TINY, color: 0xf4f4f4 });
+        ui.rect(bx, by0 + 15, tw, 1, 0xf4f4f4, 1);
+        ui.rect(bx, by0, 1, 16, 0xf4f4f4, 1);
+        ui.rect(bx + tw - 1, by0, 1, 16, 0xf4f4f4, 1);
+        font.draw(ui, txt, bx + 4, by0 + 2, { font: FONT_CN, color: 0xf4f4f4 });
       }
 
-      // World Floating Text Popups (`state.floaters`: +ALLOY, MERGED!, SYNERGY!, NEW CAT!)
-      // Always backed with a crisp 1px-padded #141414 box so rising floaters never garble room headers!
+      // World Floating Text Popups (`state.floaters`: +合金, 合体!, 联动!, 新猫!)
       const floaters = state.floaters || [];
       for (let i = 0; i < floaters.length; i++) {
         const fl = floaters[i];
         const py = Math.round(fl.y - cam);
-        if (py < 42 || py > hudTop - 10) continue;
-        const txt = String(fl.text || '').toUpperCase();
+        if (py < 46 || py > hudTop - 16) continue;
+        const txt = String(fl.text || '');
         if (!txt) continue;
-        const tw = Math.min(W - 16, txt.length * 4 + 6);
-        const px = Math.round(clamp(fl.x, Math.ceil(tw / 2) + 4, W - Math.ceil(tw / 2) - 4));
+        const tw = Math.min(W - 16, font.measure(txt, FONT_CN) + 8);
+        const px = Math.round(clamp(fl.x, Math.ceil(tw / 2) + 4, W - Math.ceil(tw / 2) - rightPad));
         const bx = Math.round(px - tw / 2);
         const by = py - 2;
-        ui.rect(bx, by, tw, 9, 0x141414, 0.94);
+        ui.rect(bx, by, tw, 15, 0x141414, 0.94);
         if (fl.bright) {
           ui.rect(bx, by, tw, 1, 0xf4f4f4, 0.9);
-          ui.rect(bx, by + 8, tw, 1, 0xf4f4f4, 0.9);
+          ui.rect(bx, by + 14, tw, 1, 0xf4f4f4, 0.9);
         }
-        font.draw(ui, txt, px, py, { font: FONT_TINY, color: 0xf4f4f4, align: 'center' });
+        font.draw(ui, txt, px, py, { font: FONT_CN, color: 0xf4f4f4, align: 'center' });
       }
 
       // Subtle Vertical Scrollbar Indicator (far right edge x=354 when ship exceeds viewport)
-      const maxCam = getMaxCamY(state);
+      const maxCam = maxCamForClamp;
       if (maxCam > 8) {
         const trackY = 54;
         const trackH = hudTop - trackY - 12;
@@ -820,12 +832,12 @@ const warshipV2Scene = (app) => {
       // Floating Toast Banner (prefer UI-local override, else world state.toast)
       const activeToast = uiState.toast || state.toast;
       if (activeToast && activeToast.text) {
-        const tTxt = String(activeToast.text).toUpperCase();
-        const tw = Math.min(W - 16, tTxt.length * 4 + 14);
+        const tTxt = String(activeToast.text);
+        const tw = Math.min(W - 12, font.measure(tTxt, FONT_CN) + 14);
         const tx = Math.round((W - tw) / 2);
-        const ty = hudTop - 19;
-        panel(ui, tx, ty, tw, 15, { fill: 0x141414, fillAlpha: 0.96, frame: 0xf4f4f4 });
-        font.draw(ui, tTxt, W / 2, ty + 5, { font: FONT_TINY, color: 0xf4f4f4, align: 'center' });
+        const ty = hudTop - 22;
+        panel(ui, tx, ty, tw, 18, { fill: 0x141414, fillAlpha: 0.96, frame: 0xf4f4f4 });
+        font.draw(ui, tTxt, W / 2, ty + 3, { font: FONT_CN, color: 0xf4f4f4, align: 'center' });
       }
 
       // =========================================================================
@@ -834,15 +846,15 @@ const warshipV2Scene = (app) => {
       if (uiState.mode === 'picker' && uiState.selectedSlot) {
         ui.rect(0, PICKER_Y, W, H - PICKER_Y, 0x141414, 1);
         ui.rect(0, PICKER_Y, W, 1, 0xf4f4f4, 1);
-        font.draw(ui, `BUILD DECK ${uiState.selectedSlot.deck + 1} · SLOT ${uiState.selectedSlot.col + 1}`, 10, PICKER_Y + 5, {
-          font: FONT_UI, color: 0xf4f4f4,
+        font.draw(ui, `建造 第${uiState.selectedSlot.deck + 1}层 · ${uiState.selectedSlot.col + 1}号舱位`, 10, PICKER_Y + 3, {
+          font: FONT_CN, color: 0xf4f4f4,
         });
-        panel(ui, 334, PICKER_Y + 3, 20, 13, { fill: 0x141414, fillAlpha: 1, frame: 0xf4f4f4 });
+        panel(ui, 334, PICKER_Y + 2, 20, 14, { fill: 0x141414, fillAlpha: 1, frame: 0xf4f4f4 });
         font.draw(ui, 'X', 344, PICKER_Y + 6, { font: FONT_TINY, color: 0xf4f4f4, align: 'center' });
 
         const gridTop = PICKER_Y + 18;
-        const cellW = 86;
-        const cellH = 43;
+        const cellW = PICKER_CELL_W;
+        const cellH = PICKER_CELL_H;
         const startX = 8;
         for (let i = 0; i < ROOM_ORDER.length; i++) {
           const typeId = ROOM_ORDER[i];
@@ -859,14 +871,14 @@ const warshipV2Scene = (app) => {
             fillAlpha: 1,
             frame: afford ? 0xf4f4f4 : cBorderLo,
           });
-          const badge = SHELL_BADGE[def.shell] || 'STL';
-          ui.rect(cx + cellW - 20, cy + 3, 17, 9, afford ? 0xf4f4f4 : cBorderLo, 1);
-          font.draw(ui, badge, cx + cellW - 18, cy + 5, { font: FONT_TINY, color: 0x141414 });
+          const badge = SHELL_BADGE[def.shell] || '钢';
+          ui.rect(cx + cellW - 16, cy + 3, 13, 14, afford ? 0xf4f4f4 : cBorderLo, 1);
+          font.draw(ui, badge, cx + cellW - 10, cy + 4, { font: FONT_CN, color: 0x141414, align: 'center' });
 
           const shortName = PICKER_LABEL[typeId] || def.name;
-          font.draw(ui, shortName, cx + 4, cy + 6, { font: FONT_TINY, color: afford ? 0xf4f4f4 : cDim });
-          font.draw(ui, `${cost} ALLOY`, cx + 4, cy + 18, { font: FONT_TINY, color: afford ? 0xf4f4f4 : cDim });
-          font.draw(ui, def.short, cx + 4, cy + 30, { font: FONT_TINY, color: cDim });
+          font.draw(ui, shortName, cx + 4, cy + 4, { font: FONT_CN, color: afford ? 0xf4f4f4 : cDim });
+          font.draw(ui, `${cost}合金`, cx + 4, cy + 18, { font: FONT_CN, color: afford ? 0xf4f4f4 : cDim });
+          font.draw(ui, def.short, cx + 4, cy + 32, { font: FONT_CN, color: cDim });
         }
         return;
       }
@@ -878,23 +890,23 @@ const warshipV2Scene = (app) => {
           const def = ROOM_TYPES[rm.typeId];
           const upCost = getRoomUpgradeCost(rm);
           const canUp = rm.lv < MAX_ROOM_LEVEL && (state.alloy || 0) >= upCost;
-          const synNames = (rm.synergies || []).map((id) => (SYNERGIES[id] ? SYNERGIES[id].name : id)).join(' + ');
+          const synNames = (rm.synergies || []).map((id) => (SYNERGIES[id] ? SYNERGIES[id].name : id)).join('+');
 
           ui.rect(0, INSPECTOR_Y, W, FOOTER_Y - INSPECTOR_Y, 0x141414, 1);
           ui.rect(0, INSPECTOR_Y, W, 1, 0xf4f4f4, 1);
           const title = `${rm.merged ? def.grandName : def.name} LV.${rm.lv}`;
-          font.draw(ui, title, 10, INSPECTOR_Y + 8, { font: FONT_UI, color: 0xf4f4f4 });
-          font.draw(ui, synNames ? `SYN: ${synNames}` : `+${rm.outputPerSec.toFixed(1)}/S · ${def.desc}`, 10, INSPECTOR_Y + 23, { font: FONT_TINY, color: cDim });
+          font.draw(ui, title, 10, INSPECTOR_Y + 7, { font: FONT_CN_BOLD, color: 0xf4f4f4 });
+          font.draw(ui, synNames ? `联动: ${synNames}` : `+${rm.outputPerSec.toFixed(1)}/秒 · ${def.desc}`, 10, INSPECTOR_Y + 26, { font: FONT_CN, color: cDim });
 
           if (rm.lv >= MAX_ROOM_LEVEL) {
-            panel(ui, 224, INSPECTOR_Y + 8, 100, 26, { fill: cFillLo, fillAlpha: 1, frame: cBorderLo });
-            font.draw(ui, 'MAX LV.5', 274, INSPECTOR_Y + 17, { font: FONT_UI, color: cDim, align: 'center' });
+            panel(ui, 224, INSPECTOR_Y + 9, 100, 29, { fill: cFillLo, fillAlpha: 1, frame: cBorderLo });
+            font.draw(ui, '已满级 LV.5', 274, INSPECTOR_Y + 18, { font: FONT_CN, color: cDim, align: 'center' });
           } else {
-            panel(ui, 224, INSPECTOR_Y + 8, 100, 26, { fill: canUp ? 0xf4f4f4 : cFillLo, fillAlpha: 1, frame: canUp ? 0xf4f4f4 : cBorderLo });
-            font.draw(ui, `UP ${upCost}`, 274, INSPECTOR_Y + 17, { font: FONT_UI, color: canUp ? 0x141414 : cDim, align: 'center' });
+            panel(ui, 224, INSPECTOR_Y + 9, 100, 29, { fill: canUp ? 0xf4f4f4 : cFillLo, fillAlpha: 1, frame: canUp ? 0xf4f4f4 : cBorderLo });
+            font.draw(ui, `升级 ${upCost}`, 274, INSPECTOR_Y + 18, { font: FONT_CN, color: canUp ? 0x141414 : cDim, align: 'center' });
           }
-          panel(ui, 330, INSPECTOR_Y + 8, 22, 26, { fill: 0x141414, fillAlpha: 1, frame: 0xf4f4f4 });
-          font.draw(ui, 'X', 341, INSPECTOR_Y + 17, { font: FONT_UI, color: 0xf4f4f4, align: 'center' });
+          panel(ui, 330, INSPECTOR_Y + 9, 22, 29, { fill: 0x141414, fillAlpha: 1, frame: 0xf4f4f4 });
+          font.draw(ui, 'X', 341, INSPECTOR_Y + 20, { font: FONT_UI, color: 0xf4f4f4, align: 'center' });
         }
       }
 
@@ -902,32 +914,32 @@ const warshipV2Scene = (app) => {
       ui.rect(0, FOOTER_Y, W, H - FOOTER_Y, 0x141414, 1);
       ui.rect(0, FOOTER_Y, W, 1, 0xf4f4f4, 1);
 
-      // Left subtle controls: [L] MONO-8/1-BIT + [M] Audio
+      // Left subtle controls: [L] 黑白水墨 / 1-BIT + [M] 音效
       panel(ui, 8, FOOTER_Y + 7, 78, 27, { fill: 0x141414, fillAlpha: 1, frame: 0xf4f4f4 });
-      font.draw(ui, is1Bit ? '[L] 1-BIT' : '[L] MONO8', 47, FOOTER_Y + 16, { font: FONT_UI, color: 0xf4f4f4, align: 'center' });
+      font.draw(ui, is1Bit ? '[L]1-BIT' : '[L]水墨', 47, FOOTER_Y + 15, { font: FONT_CN, color: 0xf4f4f4, align: 'center' });
 
       panel(ui, 92, FOOTER_Y + 7, 34, 27, { fill: 0x141414, fillAlpha: 1, frame: cBorderLo });
-      font.draw(ui, uiState.muted ? 'MUTE' : 'SFX', 109, FOOTER_Y + 16, { font: FONT_TINY, color: uiState.muted ? cDim : 0xf4f4f4, align: 'center' });
+      font.draw(ui, uiState.muted ? '静音' : '音效', 109, FOOTER_Y + 15, { font: FONT_CN, color: uiState.muted ? cDim : 0xf4f4f4, align: 'center' });
 
       // Center compact control hint
-      font.draw(ui, 'SWIPE SPACE', 180, FOOTER_Y + 12, { font: FONT_TINY, color: 0xf4f4f4, align: 'center' });
-      font.draw(ui, 'TAP SLOTS', 180, FOOTER_Y + 23, { font: FONT_TINY, color: cDim, align: 'center' });
+      font.draw(ui, '划屏捞资源', 180, FOOTER_Y + 8, { font: FONT_CN, color: 0xf4f4f4, align: 'center' });
+      font.draw(ui, '点空槽建房', 180, FOOTER_Y + 22, { font: FONT_CN, color: cDim, align: 'center' });
 
-      // Right SINGLE QUIET AD SLOT: `GOLD WRECK (AD)`
+      // Right SINGLE QUIET AD SLOT: `黄金废舰(广告)`
       const gw = state.goldWreck || {};
       if (gw.phase === 'frenzy') {
         const prog = clamp((gw.frenzyTimer || 0) / Math.max(0.2, gw.frenzyDur || 2.5), 0, 1);
         panel(ui, 236, FOOTER_Y + 6, 116, 29, { fill: cFillLo, fillAlpha: 1, frame: 0xf4f4f4 });
         ui.rect(237, FOOTER_Y + 7, Math.round(114 * prog), 27, 0xf4f4f4, is1Bit ? 0.5 : 0.28);
-        font.draw(ui, 'SALVAGING!!', 294, FOOTER_Y + 16, { font: FONT_UI, color: 0xf4f4f4, align: 'center' });
+        font.draw(ui, '狂吸拆解中!', 294, FOOTER_Y + 15, { font: FONT_CN_BOLD, color: 0xf4f4f4, align: 'center' });
       } else if (gw.available && gw.phase === 'drifting') {
         // Bright inverted chalk-white plate ONLY when Gold Wreck is overhead!
         panel(ui, 236, FOOTER_Y + 6, 116, 29, { fill: 0xf4f4f4, fillAlpha: 1, frame: 0xf4f4f4 });
-        font.draw(ui, 'GOLD WRECK (AD)', 294, FOOTER_Y + 16, { font: FONT_UI, color: 0x141414, align: 'center' });
+        font.draw(ui, '黄金废舰(广告)', 294, FOOTER_Y + 15, { font: FONT_CN_BOLD, color: 0x141414, align: 'center' });
       } else {
         const eta = typeof gw.nextSpawnIn === 'number' ? Math.max(1, Math.ceil(gw.nextSpawnIn)) : 0;
         panel(ui, 236, FOOTER_Y + 6, 116, 29, { fill: 0x141414, fillAlpha: 1, frame: cBorderLo });
-        font.draw(ui, eta > 0 ? `GOLD WRECK ${eta}S` : 'GOLD WRECK', 294, FOOTER_Y + 16, { font: FONT_TINY, color: cDim, align: 'center' });
+        font.draw(ui, eta > 0 ? `黄金废舰 ${eta}秒` : '黄金废舰', 294, FOOTER_Y + 15, { font: FONT_CN, color: cDim, align: 'center' });
       }
     },
 

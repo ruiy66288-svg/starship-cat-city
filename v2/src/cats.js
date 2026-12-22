@@ -51,58 +51,58 @@ export const PROPS = ['wrench', 'spatula', 'fish', 'mug', 'welder', 'box', 'lase
 export const PERSONALITIES = {
   WORKAHOLIC: {
     id: 'WORKAHOLIC',
-    label: 'WORKAHOLIC',
+    label: '卷王',
     speedMult: 1.35,
     outputMult: 1.25,
     prefProp: 'prop_toolrack',
     defaultExpr: 'dot',
     prefHats: ['hardhat', 'beanie', 'captain'],
     prefTools: ['wrench', 'welder', 'scanner'],
-    bubbles: ['WORK!', 'GO!', 'WELD!', 'HUSTLE!'],
+    bubbles: ['卷起来!', '冲呀!', '焊死!', '加班!'],
   },
   SLACKER: {
     id: 'SLACKER',
-    label: 'SLACKER',
+    label: '摸鱼王',
     speedMult: 0.84,
     outputMult: 0.92,
     prefProp: 'prop_pillow',
     defaultExpr: 'deadpan',
     prefHats: ['beanie', 'fish_top'],
     prefTools: ['mug', 'fish'],
-    bubbles: ['Zzz', '5 MIN', 'NAP~', 'YAWN..'],
+    bubbles: ['好困Zzz', '再睡5分', '打盹~', '哈欠..'],
   },
   FOODIE: {
     id: 'FOODIE',
-    label: 'FOODIE',
+    label: '吃货',
     speedMult: 1.06,
     outputMult: 1.05,
     prefProp: 'prop_fish_stack',
     defaultExpr: 'happy',
     prefHats: ['chef', 'fish_top', 'beanie'],
     prefTools: ['fish', 'spatula', 'mug'],
-    bubbles: ['FISH?', 'YUM!', 'TUNA!', 'SNACK!'],
+    bubbles: ['小鱼干?', '真香!', '金枪鱼!', '加餐!'],
   },
   BOX_LOVER: {
     id: 'BOX_LOVER',
-    label: 'BOX LOVER',
+    label: '纸箱怪',
     speedMult: 0.96,
     outputMult: 1.02,
     prefProp: 'prop_box',
     defaultExpr: 'dot',
     prefHats: ['beanie', 'crown', 'hardhat'],
     prefTools: ['box', 'mug'],
-    bubbles: ['BOX!', 'IF I FIT', 'COZY!', 'MINE!'],
+    bubbles: ['纸箱!', '能塞下', '好暖和!', '我的!'],
   },
   CURIOUS: {
     id: 'CURIOUS',
-    label: 'CURIOUS',
+    label: '好奇宝',
     speedMult: 1.12,
     outputMult: 1.08,
     prefProp: 'prop_plant',
     defaultExpr: 'star',
     prefHats: ['helmet', 'antenna', 'captain'],
     prefTools: ['scanner', 'laser', 'wrench'],
-    bubbles: ['OOO!', 'STAR!', 'SHINY!', 'WHOA!'],
+    bubbles: ['哇哦!', '看星星!', '好亮!', '好神奇!'],
   },
 };
 
@@ -111,43 +111,43 @@ export const PERSONALITY_KEYS = Object.keys(PERSONALITIES);
 export const SSR_ARCHETYPES = [
   {
     id: 'four_arm_chef',
-    name: '4-ARM CHEF',
+    name: '四手厨神',
     hat: 'chef',
     prop: 'spatula',
     expr: 'star',
     ear: 'pointy',
     fur: 'chalk',
     personality: 'FOODIE',
-    bubbles: ['4X WOK!', 'MICHELIN!', 'SIZZLE!'],
+    bubbles: ['四锅齐颠!', '米其林!', '滋滋香!'],
   },
   {
     id: 'captain_shades',
-    name: 'CAPTAIN SHADES',
+    name: '墨镜舰长',
     hat: 'captain',
     prop: 'laser',
     expr: 'shades',
     ear: 'tall',
     fur: 'cow',
     personality: 'WORKAHOLIC',
-    bubbles: ['FULL AHEAD!', 'COOL.', 'ENGAGE!'],
+    bubbles: ['全速前进!', '帅呆了.', '出击!'],
   },
   {
     id: 'glow_core_cat',
-    name: 'GLOW CORE CAT',
+    name: '荧光核猫',
     hat: 'helmet',
     prop: 'scanner',
     expr: 'star',
     ear: 'notched',
     fur: 'siamese',
     personality: 'CURIOUS',
-    bubbles: ['RADIANT!', 'OVERDRIVE!', 'PURR~'],
+    bubbles: ['满载发光!', '超频中!', '呼噜~'],
   },
 ];
 
 const CAT_NAMES = [
-  'MOCHI', 'BEAN', 'SOOT', 'INKY', 'TOFU', 'NIBBLE', 'BOLT', 'PIP',
-  'MISO', 'DUST', 'CHIP', 'LUNA', 'TUNA', 'NOODLE', 'KIP', 'SPROUT',
-  'PEBBLE', 'ORBIT', 'COSMO', 'FIZZ', 'CRUMB', 'BLIP', 'ZIGGY', 'PAWS',
+  '年糕', '豆豆', '煤球', '墨水', '豆腐', '小脆', '螺丝', '皮皮',
+  '味噌', '灰灰', '薯片', '露娜', '金枪', '拉面', '团子', '豆芽',
+  '石子', '轨道', '星宝', '气泡', '麻薯', '布丁', '芝士', '肉垫',
 ];
 
 // ---- 4. Pre-Decoded NB3 Chibi Sprite Compilation & Caching ----
@@ -472,7 +472,7 @@ export function bonkImpostor(state, cat, rng, hooks) {
     } else {
       cat.targetX = COL_X[0] + 24;
     }
-    emitBubble(state, cat, 'EEP! STILL CAT!', 1.5, hooks);
+    emitBubble(state, cat, '哎呀!真是猫!', 1.5, hooks);
     emitSparks(state, cat.x, cat.y - 11, 8, 52, hooks);
     if (hooks && typeof hooks.playSfx === 'function') hooks.playSfx('bonk', 1);
     return { popped: false, bonusAlloy: 0 };
@@ -489,12 +489,12 @@ export function bonkImpostor(state, cat, rng, hooks) {
   if (state && typeof state.alloy === 'number') {
     state.alloy += bonusAlloy;
   }
-  emitBubble(state, cat, 'MY FISHHH!!', 1.6, hooks);
+  emitBubble(state, cat, '我的小鱼干!!', 1.6, hooks);
   emitSparks(state, cat.x, cat.y - 11, 18, 86, hooks);
   if (hooks && typeof hooks.onToast === 'function') {
-    hooks.onToast(`IMPOSTOR BONKED! +${bonusAlloy} ALLOY`);
+    hooks.onToast(`拍飞伪猫! +${bonusAlloy} 合金`);
   } else if (state && 'toast' in state) {
-    state.toast = { text: `IMPOSTOR BONKED! +${bonusAlloy} ALLOY`, life: 2.4 };
+    state.toast = { text: `拍飞伪猫! +${bonusAlloy} 合金`, life: 2.4 };
   }
   if (hooks && typeof hooks.playSfx === 'function') hooks.playSfx('bonk', 2);
 
@@ -517,7 +517,7 @@ export function tapCat(state, cat, rng, hooks) {
     cat.expr = 'shock';
     cat.exprTimer = 1.6;
     cat.stateTimer = 2.4;
-    emitBubble(state, cat, 'IM AWAKE!!', 1.5, hooks);
+    emitBubble(state, cat, '我醒了!!', 1.5, hooks);
     emitSparks(state, cat.x, cat.y - 11, 6, 40, hooks);
     if (hooks && typeof hooks.playSfx === 'function') hooks.playSfx('cryo');
     return { kind: 'woke_slacker' };
@@ -763,9 +763,9 @@ export function stepCats(state, dt, rng, hooks) {
     if (cat.isEva) {
       cat.pose = 'idle';
       cat.animFrame = Math.floor(cat.animTime * 2.2) & 1;
-      const hx = Math.max(342, cat.evaHomeX ?? 342);
+      const hx = Math.min(340, Math.max(339, cat.evaHomeX ?? 340));
       const hy = cat.evaHomeY ?? (DECK0_Y + 30);
-      cat.x = hx + Math.sin(cat.phase * 0.55) * 4.0;
+      cat.x = hx + Math.sin(cat.phase * 0.55) * 2.0;
       cat.y = hy + Math.cos(cat.phase * 0.72) * 8.0;
       cat.dir = Math.cos(cat.phase * 0.55) >= 0 ? -1 : 1;
       cat.tetherX = 327;
@@ -774,7 +774,7 @@ export function stepCats(state, dt, rng, hooks) {
       cat.bubbleTimer -= clampedDt;
       if (cat.bubbleTimer <= 0) {
         cat.bubbleTimer = 5.5 + rand(rng) * 5.0;
-        emitBubble(state, cat, pick(['ZERO-G!', 'SHINY!', 'SALVAGE!', 'FLOAT~'], rng), 1.6, hooks);
+        emitBubble(state, cat, pick(['零重力!', '好亮!', '捞废铁!', '在飘~'], rng), 1.6, hooks);
       }
       continue;
     }
@@ -848,7 +848,7 @@ export function stepCats(state, dt, rng, hooks) {
       cat.bubbleTimer -= clampedDt;
       if (cat.bubbleTimer <= 0) {
         cat.bubbleTimer = 2.4 + rand(rng) * 2.2;
-        emitBubble(state, cat, pick(['TOTALLY CAT!', 'MEOW? YES!', 'MY FISH!', 'NOT ALIEN!'], rng), 1.6, hooks);
+        emitBubble(state, cat, pick(['绝对是猫!', '喵?对!', '鱼是我的!', '才非外星!'], rng), 1.6, hooks);
       }
       continue;
     }
@@ -901,25 +901,25 @@ export function stepCats(state, dt, rng, hooks) {
           cat.pose = 'nap';
           if (cat.personality === 'BOX_LOVER') {
             cat.hopVy = -44;
-            emitBubble(state, cat, pick(['BOX!', 'IF I FIT'], rng), 1.6, hooks);
+            emitBubble(state, cat, pick(['纸箱!', '能塞下'], rng), 1.6, hooks);
           } else if (cat.personality === 'SLACKER') {
-            emitBubble(state, cat, pick(['Zzz', '5 MIN'], rng), 1.6, hooks);
+            emitBubble(state, cat, pick(['好困Zzz', '再睡5分'], rng), 1.6, hooks);
           }
         } else if (cat.mode === 'snack') {
           cat.pose = 'work';
           cat.expr = 'happy';
           cat.exprTimer = 2.2;
-          emitBubble(state, cat, pick(['FISH?', 'YUM!', 'TUNA!'], rng), 1.6, hooks);
+          emitBubble(state, cat, pick(['小鱼干?', '真香!', '金枪鱼!'], rng), 1.6, hooks);
         } else if (cat.mode === 'gaze') {
           cat.pose = 'idle';
           cat.expr = 'star';
           cat.exprTimer = 2.4;
           cat.dir = cat.x > 180 ? 1 : -1;
-          emitBubble(state, cat, pick(['OOO!', 'STAR!'], rng), 1.6, hooks);
+          emitBubble(state, cat, pick(['哇哦!', '看星星!'], rng), 1.6, hooks);
         } else if (cat.mode === 'work') {
           cat.pose = 'work';
           if (cat.personality === 'WORKAHOLIC') {
-            emitBubble(state, cat, pick(['WORK!', 'GO!'], rng), 1.4, hooks);
+            emitBubble(state, cat, pick(['卷起来!', '冲呀!'], rng), 1.4, hooks);
           }
         }
       } else {
@@ -967,7 +967,7 @@ export function stepCats(state, dt, rng, hooks) {
       cat.bubbleTimer = 5.5 + rand(rng) * 6.5;
       if (cat.isSSR) {
         const ssrDef = SSR_ARCHETYPES.find((a) => a.id === cat.ssrId);
-        emitBubble(state, cat, pick(ssrDef ? ssrDef.bubbles : ['SSR!', 'PURR~'], rng), 1.6, hooks);
+        emitBubble(state, cat, pick(ssrDef ? ssrDef.bubbles : ['SSR!', '呼噜~'], rng), 1.6, hooks);
       } else {
         const pDef = PERSONALITIES[cat.personality] || PERSONALITIES.CURIOUS;
         emitBubble(state, cat, pick(pDef.bubbles, rng), 1.5, hooks);

@@ -55,9 +55,9 @@ export const ROOM_ORDER = [
 export const ROOM_TYPES = {
   reactor: {
     id: 'reactor',
-    name: 'REACTOR',
-    grandName: 'GRAND FUSION CORE',
-    short: 'PWR',
+    name: '反应堆',
+    grandName: '聚变核心大厅',
+    short: '产合金',
     shell: 'steel',
     baseCost: 45,
     baseOutput: 3.2,
@@ -66,13 +66,13 @@ export const ROOM_TYPES = {
     machineSprite: 'mach_reactor',
     grandSprite: 'grand_reactor',
     clutterPool: ['prop_screen', 'prop_toolrack', 'prop_mug_table', 'prop_box'],
-    desc: '+ALLOY & POWER',
+    desc: '产合金与电力',
   },
   grapple: {
     id: 'grapple',
-    name: 'GRAPPLE BAY',
-    grandName: 'GRAND SALVAGE ARRAY',
-    short: 'GRP',
+    name: '抓钩舱',
+    grandName: '巨型打捞阵列',
+    short: '自动捞',
     shell: 'cantilever',
     baseCost: 50,
     baseOutput: 1.8,
@@ -81,13 +81,13 @@ export const ROOM_TYPES = {
     machineSprite: 'mach_grapple',
     grandSprite: 'grand_grapple',
     clutterPool: ['prop_toolrack', 'prop_box', 'prop_screen', 'prop_mug_table'],
-    desc: 'AUTO-REEL LOOT',
+    desc: '自动捞太空垃圾',
   },
   fish: {
     id: 'fish',
-    name: 'FISH BAR',
-    grandName: 'GRAND FISH BAR',
-    short: 'FSH',
+    name: '拉面鱼吧',
+    grandName: '豪华鱼吧酒楼',
+    short: '猫提速',
     shell: 'steel',
     baseCost: 55,
     baseOutput: 4.2,
@@ -95,14 +95,14 @@ export const ROOM_TYPES = {
     catCap: 3,
     machineSprite: 'mach_fish',
     grandSprite: 'grand_fish',
-    clutterPool: ['prop_fish_stack', 'prop_neon_fish', 'prop_mug_table', 'prop_box'],
-    desc: '+ALLOY & CAT SPEED',
+    clutterPool: ['prop_fish_stack', 'prop_mug_table', 'prop_box', 'prop_screen'],
+    desc: '产合金与猫提速',
   },
   wash: {
     id: 'wash',
-    name: 'ZERO-G WASH',
-    grandName: 'GRAND THERMAL SPA',
-    short: 'WSH',
+    name: '零重澡堂',
+    grandName: '星际温泉馆',
+    short: '加心情',
     shell: 'glass',
     baseCost: 70,
     baseOutput: 5.5,
@@ -111,13 +111,13 @@ export const ROOM_TYPES = {
     machineSprite: 'mach_wash',
     grandSprite: 'grand_wash',
     clutterPool: ['prop_pillow', 'prop_plant', 'prop_screen', 'prop_mug_table'],
-    desc: '+ALLOY & MORALE',
+    desc: '产合金与心情',
   },
   catnip: {
     id: 'catnip',
-    name: 'CATNIP O2',
-    grandName: 'GRAND CATNIP DOME',
-    short: 'NIP',
+    name: '猫薄荷舱',
+    grandName: '猫薄荷大温室',
+    short: '招休眠',
     shell: 'glass',
     baseCost: 80,
     baseOutput: 6.4,
@@ -126,13 +126,13 @@ export const ROOM_TYPES = {
     machineSprite: 'mach_catnip',
     grandSprite: 'grand_catnip',
     clutterPool: ['prop_plant', 'prop_pillow', 'prop_screen', 'prop_box'],
-    desc: '+ALLOY & CRYO RATE',
+    desc: '产合金与猫箱率',
   },
   bunk: {
     id: 'bunk',
-    name: 'BOX BUNK',
-    grandName: 'GRAND CAT LOFT',
-    short: 'BNK',
+    name: '纸箱宿舍',
+    grandName: '豪华猫爬阁楼',
+    short: '+3猫位',
     shell: 'steel',
     baseCost: 60,
     baseOutput: 2.0,
@@ -141,13 +141,13 @@ export const ROOM_TYPES = {
     machineSprite: 'mach_bunk',
     grandSprite: 'grand_bunk',
     clutterPool: ['prop_pillow', 'prop_box', 'prop_mug_table', 'prop_plant'],
-    desc: '+3 MAX CATS',
+    desc: '猫员上限+3',
   },
   turret: {
     id: 'turret',
-    name: 'LASER TURRET',
-    grandName: 'GRAND RAIL BATTERY',
-    short: 'GUN',
+    name: '激光炮台',
+    grandName: '电磁重炮阵列',
+    short: '打海盗',
     shell: 'cantilever',
     baseCost: 90,
     baseOutput: 3.0,
@@ -156,13 +156,13 @@ export const ROOM_TYPES = {
     machineSprite: 'mach_turret',
     grandSprite: 'grand_turret',
     clutterPool: ['prop_screen', 'prop_toolrack', 'prop_box', 'prop_mug_table'],
-    desc: 'AUTO-SHOOT RAIDERS',
+    desc: '自动轰击海盗艇',
   },
   bridge: {
     id: 'bridge',
-    name: 'CMD BRIDGE',
-    grandName: 'GRAND FLAGSHIP DECK',
-    short: 'NAV',
+    name: '舰桥中控',
+    grandName: '旗舰指挥大厅',
+    short: '全舰+',
     shell: 'glass',
     baseCost: 110,
     baseOutput: 5.0,
@@ -172,7 +172,7 @@ export const ROOM_TYPES = {
     machineSprite: 'mach_bridge',
     grandSprite: 'grand_bridge',
     clutterPool: ['prop_screen', 'prop_mug_table', 'prop_plant', 'prop_toolrack'],
-    desc: '+15% ALL & RADAR',
+    desc: '全舰产值+15%',
   },
 };
 
@@ -180,24 +180,24 @@ export const ROOM_TYPES = {
 export const SYNERGIES = {
   THERMAL_SPA: {
     id: 'THERMAL_SPA',
-    name: 'THERMAL SPA',
-    desc: 'WASH ABOVE REACTOR (+45% OUTPUT)',
+    name: '热能温泉',
+    desc: '澡堂叠反应堆(+45%产值)',
     outputBonus: 0.45,
     pipeType: 'v',
     signSprite: null,
   },
   CATNIP_MARKET: {
     id: 'CATNIP_MARKET',
-    name: 'CATNIP NIGHT MARKET',
-    desc: 'FISH + CATNIP (+45% OUTPUT)',
+    name: '猫薄荷夜市',
+    desc: '鱼吧邻猫薄荷(+45%产值)',
     outputBonus: 0.45,
     pipeType: 'any',
     signSprite: 'prop_neon_fish',
   },
   LOCKON_BATTERY: {
     id: 'LOCKON_BATTERY',
-    name: 'LOCK-ON BATTERY',
-    desc: 'TURRET + BRIDGE (+50% FIRE RATE)',
+    name: '锁定炮组',
+    desc: '炮台邻舰桥(+50%射速)',
     fireRateBonus: 0.5,
     outputBonus: 0.2,
     pipeType: 'any',
@@ -205,8 +205,8 @@ export const SYNERGIES = {
   },
   SNACK_DORM: {
     id: 'SNACK_DORM',
-    name: '24H SNACK DORM',
-    desc: 'BUNK + FISH (+35% SPEED & OUTPUT)',
+    name: '深夜食堂',
+    desc: '宿舍邻鱼吧(+35%速度与产值)',
     outputBonus: 0.35,
     catSpeedBonus: 0.35,
     pipeType: 'any',
@@ -924,7 +924,7 @@ function resolveReeledItem(state, item, rng, hooks) {
   state.stats.totalSalvaged += 1;
 
   addSparks(state, item.anchorX, item.anchorY, 10, 62, rng);
-  addFloater(state, item.anchorX, item.anchorY - 10, `+${alloyGain} ALLOY`, 1.3, Boolean(item.isGoldDrop));
+  addFloater(state, item.anchorX, item.anchorY - 10, `+${alloyGain} 合金`, 1.3, Boolean(item.isGoldDrop));
 
   if (def.speedBoost) {
     state.fishBuffTimer = Math.min(12, state.fishBuffTimer + def.speedBoost);
@@ -959,8 +959,8 @@ function unpackCryoPod(state, item, rng, hooks) {
     });
     state.cats.push(imp);
     addSparks(state, imp.x, imp.y - 8, 14, 75, rng);
-    addFloater(state, imp.x, imp.y - 22, 'IMPOSTOR! TAP 2X!', 2.0, true);
-    setToast(state, 'ALIEN IMPOSTOR! TAP 2X FOR +120 ALLOY!', 3.0);
+    addFloater(state, imp.x, imp.y - 22, '伪猫! 快拍2下!', 2.0, true);
+    setToast(state, '外星伪猫混入! 连拍2下爆+120合金!', 3.0);
     hooks?.onCryoUnpack?.(imp);
     emitSfx(hooks, 'cryo');
     return;
@@ -973,8 +973,8 @@ function unpackCryoPod(state, item, rng, hooks) {
   if (currentCats >= maxCats && !item.guaranteedSSR) {
     const bonus = isMystery ? 75 : 45;
     state.alloy += bonus;
-    addFloater(state, item.anchorX, item.anchorY - 22, `+${bonus} ALLOY (FULL)`, 1.7, true);
-    setToast(state, `CREW FULL (${currentCats}/${maxCats})! +${bonus} ALLOY · BUILD BOX BUNK`, 2.8);
+    addFloater(state, item.anchorX, item.anchorY - 22, `+${bonus} 合金(满员)`, 1.7, true);
+    setToast(state, `猫员已满(${currentCats}/${maxCats})! +${bonus}合金·建宿舍扩容`, 2.8);
     emitSfx(hooks, 'salvage');
     return;
   }
@@ -991,12 +991,12 @@ function unpackCryoPod(state, item, rng, hooks) {
   refreshAllClutter(state);
   recomputeStats(state);
 
-  const label = isSSR ? `SSR CAT! ${newCat.name || 'LEGEND'}` : `NEW CAT: ${newCat.name || 'CREW'}`;
+  const label = isSSR ? `SSR神猫! ${newCat.name || '传奇'}` : `新猫: ${newCat.name || '船员'}`;
   addSparks(state, newCat.x, newCat.y - 10, isSSR ? 20 : 12, isSSR ? 88 : 65, rng);
   addFloater(state, newCat.x, newCat.y - 22, label, 1.8, isSSR);
   setToast(
     state,
-    isSSR ? `SSR UNPACKED! ${newCat.name || 'LEGEND'} (2.2X OUTPUT)` : `CRYO UNPACKED! ${newCat.name || 'NEW CAT'} JOINED`,
+    isSSR ? `解冻SSR! ${newCat.name || '传奇'} (2.2倍产值)` : `解冻成功! ${newCat.name || '新猫'} 加入船员`,
     2.8
   );
   hooks?.onCryoUnpack?.(newCat);
@@ -1064,10 +1064,10 @@ export function swipeSalvage(state, x0, y0, x1, y1, camY = 0, rng = Math.random,
         if (state.alloy === alloyBefore) {
           state.alloy += bonus;
         }
-        addFloater(state, cat.x, cat.y - 18, `+${bonus} IMPOSTOR!`, 1.7, true);
+        addFloater(state, cat.x, cat.y - 18, `+${bonus} 拍飞伪猫!`, 1.7, true);
         state.shake = Math.max(state.shake, 3.2);
       } else {
-        addFloater(state, cat.x, cat.y - 18, 'BONK! 1 MORE!', 1.0, false);
+        addFloater(state, cat.x, cat.y - 18, '拍中! 再拍1下!', 1.0, false);
       }
       hooks?.onImpostorBonk?.(cat, res.popped);
       // Avoid duplicate SFX if cats.js already fired hooks.playSfx
@@ -1116,10 +1116,10 @@ export function tapCat(state, worldX, worldY, rng = Math.random, hooks = {}) {
       if (res.popped) {
         const bonus = res.bonusAlloy || 120;
         if (state.alloy === alloyBefore) state.alloy += bonus;
-        addFloater(state, cat.x, cat.y - 18, `+${bonus} IMPOSTOR!`, 1.7, true);
+        addFloater(state, cat.x, cat.y - 18, `+${bonus} 拍飞伪猫!`, 1.7, true);
         state.shake = Math.max(state.shake, 3.2);
       } else {
-        addFloater(state, cat.x, cat.y - 18, 'BONK!', 0.9, false);
+        addFloater(state, cat.x, cat.y - 18, '拍中!', 0.9, false);
       }
       hooks?.onImpostorBonk?.(cat, Boolean(res.popped));
       if (!(hooks && typeof hooks.playSfx === 'function')) {
@@ -1149,7 +1149,7 @@ export function buildRoom(state, deck, col, typeId, rng = Math.random, hooks = {
   }
   const cost = getRoomBuildCost(state, typeId);
   if (state.alloy < cost) {
-    setToast(state, `NEED ${cost} ALLOY FOR ${def.name}`, 1.6);
+    setToast(state, `需要 ${cost} 合金建造${def.name}`, 1.6);
     emitSfx(hooks, 'error');
     return { ok: false, reason: 'insufficient_alloy', cost };
   }
@@ -1161,7 +1161,7 @@ export function buildRoom(state, deck, col, typeId, rng = Math.random, hooks = {
 
   const rect = getRoomRect(deck, col, false);
   addSparks(state, rect.x + rect.w * 0.5, rect.y + rect.h * 0.5, 14, 72, r);
-  addFloater(state, rect.x + rect.w * 0.5, rect.y + 14, `${def.name} BUILT!`, 1.3, false);
+  addFloater(state, rect.x + rect.w * 0.5, rect.y + 14, `${def.name}建成!`, 1.3, false);
 
   let merged = false;
   let finalRoom = room;
@@ -1197,8 +1197,8 @@ export function buildRoom(state, deck, col, typeId, rng = Math.random, hooks = {
     const seamX = COL_X[0] + COL_W + 2;
     const seamY = deckTopY(deck) + Math.floor(DECK_H * 0.5);
     addSparks(state, seamX, seamY, 26, 95, r);
-    addFloater(state, seamX, deckTopY(deck) + 10, `MERGED! ${def.grandName}`, 2.1, true);
-    setToast(state, `MERGED! ${def.grandName} (1.65X OUTPUT)`, 2.8);
+    addFloater(state, seamX, deckTopY(deck) + 10, `合体! ${def.grandName}`, 2.1, true);
+    setToast(state, `拆墙合体! ${def.grandName} (1.65倍产值)`, 2.8);
     hooks?.onMerge?.(left);
     emitSfx(hooks, 'merge');
   } else {
@@ -1215,8 +1215,8 @@ export function buildRoom(state, deck, col, typeId, rng = Math.random, hooks = {
     if (!prevSynergyIds.has(key)) {
       newSynergies.push(ln);
       addSparks(state, ln.x, ln.y, 16, 70, r);
-      addFloater(state, ln.x, ln.y - 10, `SYNERGY! ${ln.name}`, 1.9, true);
-      if (!merged) setToast(state, `SYNERGY LINKED: ${ln.name}!`, 2.6);
+      addFloater(state, ln.x, ln.y - 10, `联动! ${ln.name}`, 1.9, true);
+      if (!merged) setToast(state, `触发跨房联动: ${ln.name}!`, 2.6);
       hooks?.onSynergy?.(ln);
       emitSfx(hooks, 'synergy');
     }
@@ -1234,13 +1234,13 @@ export function upgradeRoom(state, deck, col, rng = Math.random, hooks = {}) {
   const room = getPrimaryRoom(state, deck, col);
   if (!room) return { ok: false, reason: 'no_room' };
   if (room.lv >= MAX_ROOM_LEVEL) {
-    setToast(state, `${ROOM_TYPES[room.typeId].name} ALREADY MAX LV`, 1.4);
+    setToast(state, `${ROOM_TYPES[room.typeId].name} 已达满级`, 1.4);
     emitSfx(hooks, 'error');
     return { ok: false, reason: 'max_level' };
   }
   const cost = getRoomUpgradeCost(room);
   if (state.alloy < cost) {
-    setToast(state, `NEED ${cost} ALLOY TO UPGRADE`, 1.5);
+    setToast(state, `升级需要 ${cost} 合金`, 1.5);
     emitSfx(hooks, 'error');
     return { ok: false, reason: 'insufficient_alloy', cost };
   }
@@ -1254,7 +1254,7 @@ export function upgradeRoom(state, deck, col, rng = Math.random, hooks = {}) {
 
   const rect = getRoomRect(room.deck, room.col, room.merged);
   addSparks(state, rect.x + rect.w * 0.5, rect.y + rect.h * 0.5, 14, 72, r);
-  addFloater(state, rect.x + rect.w * 0.5, rect.y + 12, `LV ${room.lv}!`, 1.3, true);
+  addFloater(state, rect.x + rect.w * 0.5, rect.y + 12, `升至 LV.${room.lv}!`, 1.3, true);
 
   refreshRoomClutter(state, room);
   recomputeStats(state);
@@ -1269,7 +1269,7 @@ export function expandDeck(state, rng = Math.random, hooks = {}) {
   const r = rng || Math.random;
   const cost = getExpandDeckCost(state);
   if (state.alloy < cost) {
-    setToast(state, `NEED ${cost} ALLOY FOR DECK ${state.decks.length + 1}`, 1.7);
+    setToast(state, `扩建第${state.decks.length + 1}层需要 ${cost} 合金`, 1.7);
     emitSfx(hooks, 'error');
     return { ok: false, reason: 'insufficient_alloy', cost };
   }
@@ -1298,8 +1298,8 @@ export function expandDeck(state, rng = Math.random, hooks = {}) {
   for (let sx = SHIP_X + 20; sx <= SHIP_RIGHT - 20; sx += 44) {
     addSparks(state, sx, fy, 6, 65, r);
   }
-  addFloater(state, 184, deckTopY(newIdx) + 18, `DECK ${newIdx + 1} WELDED!`, 1.9, true);
-  setToast(state, `DECK ${newIdx + 1} EXPANDED! 2 NEW BUILD SLOTS`, 2.5);
+  addFloater(state, 184, deckTopY(newIdx) + 18, `第${newIdx + 1}层焊成!`, 1.9, true);
+  setToast(state, `第${newIdx + 1}层扩建完成! 新增2个建造位`, 2.5);
   state.shake = Math.max(state.shake, 3.6);
 
   recomputeStats(state);
@@ -1325,7 +1325,7 @@ function spawnRaider(state, rng, hooks) {
     flashTimer: 0,
     rewardPerDrop: 24 + state.decks.length * 8,
   };
-  setToast(state, 'PIRATE RAIDER INBOUND! TURRETS OR TAP 3X!', 2.8);
+  setToast(state, '海盗艇来袭! 炮台自动轰击或连点3下!', 2.8);
   hooks?.onRaiderSpawn?.(state.raider);
 }
 
@@ -1337,14 +1337,14 @@ export function hitRaider(state, rng = Math.random, hooks = {}) {
   rd.hp -= 1;
   rd.flashTimer = 0.22;
   addSparks(state, rd.x, rd.y, 12, 74, r);
-  addFloater(state, rd.x, rd.y - 12, rd.hp > 0 ? `HIT! (${rd.hp})` : 'BOOM!', 0.9, rd.hp <= 0);
+  addFloater(state, rd.x, rd.y - 12, rd.hp > 0 ? `命中!(${rd.hp})` : '轰爆!', 0.9, rd.hp <= 0);
 
   if (rd.hp <= 0) {
     rd.active = false;
     state.stats.raidersDestroyed += 1;
     state.shake = Math.max(state.shake, 4.5);
     addSparks(state, rd.x, rd.y, 28, 105, r);
-    setToast(state, 'RAIDER DESTROYED! 4 SALVAGE DROPS!', 2.6);
+    setToast(state, '击毁海盗艇! 掉落4件太空废料!', 2.6);
 
     // Shower 4 juicy scrap & ore drops!
     const kinds = ['loot_ore', 'loot_scrap', 'loot_ore', 'loot_fish'];
@@ -1373,7 +1373,7 @@ export function hitRaider(state, rng = Math.random, hooks = {}) {
 export function triggerGoldWreckAd(state, rng = Math.random, hooks = {}) {
   const gw = state.goldWreck;
   if (!gw || !gw.available || gw.phase !== 'drifting') {
-    setToast(state, 'NO GOLD WRECK IN RADAR RANGE', 1.5);
+    setToast(state, '雷达范围内暂无黄金废舰', 1.5);
     emitSfx(hooks, 'error');
     return { ok: false, reason: 'not_available' };
   }
@@ -1392,7 +1392,7 @@ export function triggerGoldWreckAd(state, rng = Math.random, hooks = {}) {
   gw.totalAlloy = totalAlloy;
   gw.alloyDelivered = 0;
 
-  setToast(state, `GOLD WRECK DISMANTLE! +${totalAlloy} ALLOY + SSR POD!`, 2.8);
+  setToast(state, `黄金废舰拆解! +${totalAlloy}合金 + SSR猫箱!`, 2.8);
   state.shake = Math.max(state.shake, 3.0);
   hooks?.onGoldWreckStart?.(gw);
   emitSfx(hooks, 'ad_start');
@@ -1652,7 +1652,7 @@ function stepGoldWreck(state, dt, rng, hooks) {
       gw.y = 108;
       gw.vx = 18;
       gw.stayTimer = 48;
-      setToast(state, 'GOLD WRECK DETECTED! TAP [GOLD WRECK (AD)]', 3.0);
+      setToast(state, '发现黄金废舰! 点右下[黄金废舰(广告)]', 3.0);
     }
   } else if (gw.phase === 'drifting') {
     gw.stayTimer -= dt;
@@ -1739,7 +1739,7 @@ function stepGoldWreck(state, dt, rng, hooks) {
       });
       startReelItem(state, ssrPod, null, rng, hooks);
 
-      setToast(state, `WRECK SALVAGED! +${gw.totalAlloy} ALLOY & SSR CAT POD!`, 3.2);
+      setToast(state, `废舰拆空! +${gw.totalAlloy}合金 & SSR猫箱!`, 3.2);
       gw.phase = 'cooldown';
       gw.available = false;
       gw.nextSpawnIn = 75;
@@ -1819,7 +1819,7 @@ export function createInitialState(seed = 7) {
     sparks: [],
     floaters: [],
     bubbles: [],
-    toast: { text: 'SWIPE SPACE LOOT · BUILD & MERGE ROOMS!', life: 3.2, maxLife: 3.2 },
+    toast: { text: '划屏捞太空垃圾 · 建房自动合体!', life: 3.2, maxLife: 3.2 },
     elevY: deckFloorY(0),
     elevator: { y: deckFloorY(0), targetY: deckFloorY(0) },
     raider: { active: false, x: -40, y: 112, vx: 26, hp: 3, maxHp: 3, life: 0, flashTimer: 0 },
@@ -1864,7 +1864,7 @@ export function createInitialState(seed = 7) {
   const evaCat = createCat(rng, {
     deck: 0,
     col: 1,
-    x: 342,
+    x: 340,
     y: deckFloorY(0) - 18,
     hat: 'helmet',
     isEva: true,
