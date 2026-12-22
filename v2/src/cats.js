@@ -1,6 +1,9 @@
 // @ts-check
-// STARSHIP CAT CITY v2 — Procedural 16x18 (14x16 active) Micro-Chibi Cat Astronaut
-// 5-Layer Monochrome Ink-Wash Paperdoll Renderer + 5-Personality FSM + SSR & Impostor Specials.
+// STARSHIP CAT CITY v2.5 — NB3-Forged 2-Head-Tall Micro-Chibi Cat Astronauts
+// Genuine NB3 monochrome chibi sprites (<=20x22, strict binary alpha, crisp 1px #141414 ink outlines)
+// + procedural monochrome coat/hat tone variants + 5-Personality FSM + SSR & Impostor Specials.
+
+import { CAT_PAL, CAT_SPRITES, decodeCatRle } from '../assets/cat_sprites.js';
 
 // ---- 1. Exact Shared Grid Constants (synced with world.js & render.js) ----
 export const SHIP_X = 48;
@@ -13,26 +16,30 @@ export const DECK0_Y = 220;
 export const DECK_H = 58;
 export const deckFloorY = (deck) => DECK0_Y + (deck + 1) * DECK_H - 8;
 
-// ---- 2. Pure Monochrome Ink-Wash Palette (ZERO color, ZERO pure #000000) ----
-// Token indices: 0=transparent, 1=K(ink), 2=D(dark), 3=M(mid), 4=L(light), 5=W(chalk), 6=E(emissive bright), 7=G(emissive glass)
+// ---- 2. Pure Monochrome Ink-Wash Palette & Procedural Coat Shade Variants ----
+// Base palette indices from cat_sprites.js: 0=transparent, 1=ink(#141414), 2=dark(#3b3b3b),
+// 3=mid(#7a7a7a), 4=light(#c8c8c8), 5=chalk(#f4f4f4)
 export const CAT_TONES = [
-  0,        // 0: transparent
-  0x1a1a1a, // 1: K — crisp 1px dark ink outline & dot eyes
-  0x4a4a4a, // 2: D — dark charcoal patches, hat bands, dark gear
-  0x8a8a8a, // 3: M — mid-gray stripes, beanie ribs, steel shading
-  0xc8c8c8, // 4: L — light silver suit, subtle shading
-  0xf4f4f4, // 5: W — bright chalk white face/fur
-  0xf4f4f4, // 6: E — emissive bright highlight (SSR halo, visor glint, alien eyes)
-  0xd8d8d8, // 7: G — emissive soft glass/aura
+  0,
+  0x141414, // 1: crisp 1px dark ink outline & dot eyes (never altered!)
+  0x3b3b3b, // 2: dark charcoal
+  0x7a7a7a, // 3: mid gray
+  0xc8c8c8, // 4: light silver
+  0xf4f4f4, // 5: bright chalk white
+  0xf4f4f4, // 6: emissive highlight
+  0xd8d8d8, // 7: soft emissive glass/aura
 ];
 
-const CHAR_TO_TONE = {
-  '.': 0, ' ': 0,
-  'K': 1, 'D': 2, 'M': 3, 'L': 4, 'W': 5, 'E': 6, 'G': 7,
+// 4 tasteful pure-monochrome tone maps (preserve outline #141414 & bright eyes/face contrast!)
+const SHADE_VARIANTS = {
+  chalk:   [0, 0x141414, 0x3b3b3b, 0x7a7a7a, 0xc8c8c8, 0xf4f4f4],
+  cow:     [0, 0x141414, 0x262626, 0x5c5c5c, 0xb8b8b8, 0xf4f4f4],
+  tabby:   [0, 0x141414, 0x454545, 0x868686, 0xc2c2c2, 0xe8e8e8],
+  siamese: [0, 0x141414, 0x303030, 0x6c6c6c, 0xd4d4d4, 0xf0f0f0],
 };
 
-export const CAT_W = 16;
-export const CAT_H = 18;
+export const CAT_W = 20;
+export const CAT_H = 22;
 
 // ---- 3. Combinatorial Trait Tables ----
 export const EAR_TYPES = ['pointy', 'folded', 'tall', 'notched'];
@@ -49,7 +56,7 @@ export const PERSONALITIES = {
     outputMult: 1.25,
     prefProp: 'prop_toolrack',
     defaultExpr: 'dot',
-    prefHats: ['hardhat', 'beanie', 'antenna'],
+    prefHats: ['hardhat', 'beanie', 'captain'],
     prefTools: ['wrench', 'welder', 'scanner'],
     bubbles: ['WORK!', 'GO!', 'WELD!', 'HUSTLE!'],
   },
@@ -127,7 +134,7 @@ export const SSR_ARCHETYPES = [
   {
     id: 'glow_core_cat',
     name: 'GLOW CORE CAT',
-    hat: 'crown',
+    hat: 'helmet',
     prop: 'scanner',
     expr: 'star',
     ear: 'notched',
@@ -143,844 +150,101 @@ const CAT_NAMES = [
   'PEBBLE', 'ORBIT', 'COSMO', 'FIZZ', 'CRUMB', 'BLIP', 'ZIGGY', 'PAWS',
 ];
 
-// ---- 4. Hand-Crafted Pixel-Exact 16x18 ASCII Grids (2-Head-Tall Micro-Chibi) ----
-// Proportions match the reference: HUGE round head (11x9px, ~68% height), crisp 1px dark outline,
-// tiny stubby 4px spacesuit torso + 2 tiny stubby feet at y=16..17, curved tail on left.
+// ---- 4. Pre-Decoded NB3 Chibi Sprite Compilation & Caching ----
+const DECODED_SPRITES = {};
 
-// Head shell (placed at y=5..13 normally, offset by headDy for idle breathe / walk bounce / nap)
-// Uses 'W' for base fur so fur pattern pass can cleanly recolor head pixels without touching outline 'K'!
-const HEAD_GRID = [
-  '....KKKKKKK.....', // y+0 (y=5)
-  '...KWWWWWWWK....', // y+1 (y=6)
-  '..KWWWWWWWWWK...', // y+2 (y=7)
-  '..KWWWWWWWWWK...', // y+3 (y=8)
-  '..KWWWWWWWWWK...', // y+4 (y=9)
-  '..KWWWWWWWWWK...', // y+5 (y=10)
-  '..KWWWWWWWWWK...', // y+6 (y=11)
-  '...KWWWWWWWK....', // y+7 (y=12)
-  '....KKKKKKK.....', // y+8 (y=13)
-];
+function getDecodedSprite(key) {
+  if (DECODED_SPRITES[key]) return DECODED_SPRITES[key];
+  const raw = CAT_SPRITES[key] || CAT_SPRITES.cat_beanie_a;
+  const w = raw.w;
+  const h = raw.h;
+  const pixels = decodeCatRle(raw.rle, w * h);
+  const emis = raw.emis_rle ? decodeCatRle(raw.emis_rle, w * h) : new Uint8Array(w * h);
 
-// 3 Base Body Anims x 2 Frames + Curled Nap (2 Frames) — full 16x18 lower body + tail layers
-// Drawn BEFORE head so the huge round head sits cleanly over the collar!
-const BODY_ANIMS = {
-  idle: [
-    // Frame 0: upright stubby spacesuit, tail curled up, two tiny stubby feet on y=17
-    {
-      headDy: 0,
-      propDx: 0,
-      propDy: 0,
-      grid: [
-        '................', // 0
-        '................', // 1
-        '................', // 2
-        '................', // 3
-        '................', // 4
-        '................', // 5
-        '................', // 6
-        '................', // 7
-        '................', // 8
-        '................', // 9
-        '................', // 10
-        '.KK.............', // 11 tail tip
-        'KWWK............', // 12 tail
-        '.KWWKKKKKKK.....', // 13 tail join + neck
-        '..KKKLLWLLK.....', // 14 stubby torso
-        '...KKLMWMLKK....', // 15 tiny stubby arms + suit belt
-        '....KLLKLLK.....', // 16 stubby legs
-        '....KKK.KKK.....', // 17 tiny stubby feet
-      ],
-    },
-    // Frame 1: 1px cute breathe squish (head drops 1px, tail sways down 1px)
-    {
-      headDy: 1,
-      propDx: 0,
-      propDy: 1,
-      grid: [
-        '................', // 0
-        '................', // 1
-        '................', // 2
-        '................', // 3
-        '................', // 4
-        '................', // 5
-        '................', // 6
-        '................', // 7
-        '................', // 8
-        '................', // 9
-        '................', // 10
-        '................', // 11
-        '.KK.............', // 12 tail tip lowered 1px
-        'KWWK............', // 13
-        '.KWWKLLWLLK.....', // 14 compressed torso
-        '..KKKLMWMLKK....', // 15 stubby arms
-        '....KLLKLLK.....', // 16
-        '....KKK.KKK.....', // 17
-      ],
-    },
-  ],
-  walk: [
-    // Frame 0: left stubby foot planted at y=17, right stubby foot lifted 1px to y=16, bouncy tail
-    {
-      headDy: 0,
-      propDx: 0,
-      propDy: 0,
-      grid: [
-        '................', // 0
-        '................', // 1
-        '................', // 2
-        '................', // 3
-        '................', // 4
-        '................', // 5
-        '................', // 6
-        '................', // 7
-        '................', // 8
-        '................', // 9
-        '.KK.............', // 10 bouncy tail
-        'KWWK............', // 11
-        '.KWWK...........', // 12
-        '..KKKLLLLLK.....', // 13
-        '...KKLLWLLKK....', // 14
-        '....KLMWMLK.....', // 15
-        '...KLLKKLKK.....', // 16 left stepping down, right foot lifted cleanly
-        '...KKK..........', // 17 left foot planted on floor
-      ],
-    },
-    // Frame 1: bouncy hop (head -1px), left foot lifted 1px, right foot planted at y=17
-    {
-      headDy: -1,
-      propDx: 1,
-      propDy: -1,
-      grid: [
-        '................', // 0
-        '................', // 1
-        '................', // 2
-        '................', // 3
-        '................', // 4
-        '................', // 5
-        '................', // 6
-        '................', // 7
-        '................', // 8
-        '................', // 9
-        '................', // 10
-        '.KK.............', // 11
-        'KWWK............', // 12
-        '.KWWKLLLLLK.....', // 13
-        '...KKLLWLLKK....', // 14
-        '....KLMWMLK.....', // 15
-        '....KKLKKLLK....', // 16 left lifted cleanly, right stepping down
-        '.........KKK....', // 17 right foot planted on floor
-      ],
-    },
-  ],
-  work: [
-    // Frame 0: crouched forward working pose, front paw raised holding tool
-    {
-      headDy: 1,
-      propDx: 1,
-      propDy: 0,
-      grid: [
-        '................', // 0
-        '................', // 1
-        '................', // 2
-        '................', // 3
-        '................', // 4
-        '................', // 5
-        '................', // 6
-        '................', // 7
-        '................', // 8
-        '................', // 9
-        '................', // 10
-        '................', // 11
-        '.KK.............', // 12 perked tail
-        'KWWK............', // 13
-        '.KWWKLLWLLKK....', // 14 front paw reaching forward
-        '...KKLMWMLK.....', // 15 braced torso
-        '....KLLKLLK.....', // 16
-        '....KKK.KKK.....', // 17
-      ],
-    },
-    // Frame 1: energetic action beat (head bobs up, tool swings down/forward!)
-    {
-      headDy: 0,
-      propDx: 1,
-      propDy: -1,
-      grid: [
-        '................', // 0
-        '................', // 1
-        '................', // 2
-        '................', // 3
-        '................', // 4
-        '................', // 5
-        '................', // 6
-        '................', // 7
-        '................', // 8
-        '................', // 9
-        '................', // 10
-        '.KK.............', // 11
-        'KWWK............', // 12
-        '.KWWKLLLLLKK....', // 13
-        '...KKLLWLLKK....', // 14
-        '....KLMWMLK.....', // 15
-        '....KLLKLLK.....', // 16
-        '....KKK.KKK.....', // 17
-      ],
-    },
-  ],
-  nap: [
-    // Frame 0: ultra-cute curled sleeping loaf low on floor (head tucked down dy=+4)
-    {
-      headDy: 4,
-      propDx: 0,
-      propDy: 4,
-      isNap: true,
-      grid: [
-        '................', // 0
-        '................', // 1
-        '................', // 2
-        '................', // 3
-        '................', // 4
-        '................', // 5
-        '................', // 6
-        '................', // 7
-        '................', // 8
-        '................', // 9
-        '................', // 10
-        '................', // 11
-        '................', // 12
-        '.KKK............', // 13 curled back/tail
-        'KLLLK...........', // 14 cozy loaf back
-        'KLLLLK..........', // 15
-        'KLLLLLKKKKKK....', // 16 curled paws under chin
-        '.KKKKKKKKKKK....', // 17 resting flat on floor
-      ],
-    },
-    // Frame 1: slow sleeping breathe (back rises 1px + floating tiny 'z' glint)
-    {
-      headDy: 4,
-      propDx: 0,
-      propDy: 4,
-      isNap: true,
-      grid: [
-        '................', // 0
-        '................', // 1
-        '................', // 2
-        '................', // 3
-        '................', // 4
-        '................', // 5
-        '...........LL...', // 6 tiny floating Z
-        '............L...', // 7
-        '...........LL...', // 8
-        '................', // 9
-        '................', // 10
-        '................', // 11
-        '.KKK............', // 12 back rises 1px on inhale
-        'KLLLK...........', // 13
-        'KLLLLK..........', // 14
-        'KLLLLK..........', // 15
-        'KLLLLLKKKKKK....', // 16
-        '.KKKKKKKKKKK....', // 17
-      ],
-    },
-  ],
-};
-
-// ---- 5. Layer 2: 4 Distinct Cat Ear Silhouettes (drawn relative to head top y=5+headDy) ----
-// Each ear grid covers rows y = headTop - 3 .. headTop + 1 (5 rows, 16 cols)
-const EAR_GRIDS = {
-  pointy: [
-    '................', // y-3
-    '...KK.....KK....', // y-2 (y=3)
-    '..KWWK...KWWK...', // y-1 (y=4)
-    '..KWLKKKKKLWK...', // y+0 (y=5) merges cleanly into head top
-    '..KWWWWWWWWWK...', // y+1 (y=6)
-  ],
-  folded: [
-    '................', // y-3
-    '................', // y-2
-    '..KKK.....KKK...', // y-1 cute drooping Scottish Fold ears!
-    '.KWWKKKKKKKWWK..', // y+0
-    '.KKWWWWWWWWWKK..', // y+1
-  ],
-  tall: [
-    '...K.......K....', // y-3 tall perky tips!
-    '..KWK.....KWK...', // y-2
-    '..KWLK...KLWK...', // y-1
-    '..KWWKKKKKWWK...', // y+0
-    '..KWWWWWWWWWK...', // y+1
-  ],
-  notched: [
-    '................', // y-3
-    '...KK.....K.....', // y-2 right ear has veteran battle notch!
-    '..KWWK...KWKK...', // y-1
-    '..KWLKKKKKLWK...', // y+0
-    '..KWWWWWWWWWK...', // y+1
-  ],
-};
-
-// ---- 6. Layer 3: 6 Crisp Expressions (drawn onto face at x=4..11, y=7..11 + headDy) ----
-// 3/4 right-facing micro-chibi face: eyes at x=6..7 and x=9..10 (matching ref proportions!)
-function applyExpression(buf, expr, headDy, opts = {}) {
-  const y0 = 7 + headDy;
-  const set = (x, y, t) => {
-    if (x >= 0 && x < CAT_W && y >= 0 && y < CAT_H) buf[y * CAT_W + x] = t;
-  };
-  const eyeTone = opts.emissiveEyes ? 6 : 1; // 6=E glowing alien eyes, 1=K dark ink dot eyes
-
-  if (opts.isNap) {
-    // Cozy sleeping closed eyes: - -
-    set(6, y0 + 2, 1); set(7, y0 + 2, 1);
-    set(10, y0 + 2, 1); set(11, y0 + 2, 1);
-    set(8, y0 + 3, 3); // tiny soft nose
-    return;
-  }
-
-  switch (expr) {
-    case 'dot': // Exact match to user's reference: crisp 1x2 vertical dot eyes!
-      if (opts.emissiveEyes) {
-        // Impostor pulsing alien eye tell: crisp dark ring + glowing white pupil so it POPS on white fur!
-        set(6, y0 + 1, 1); set(7, y0 + 1, 6); set(8, y0 + 1, 1);
-        set(7, y0 + 2, 1);
-        set(9, y0 + 1, 1); set(10, y0 + 1, 6); set(11, y0 + 1, 1);
-        set(10, y0 + 2, 1);
-      } else {
-        set(7, y0 + 1, 1);
-        set(7, y0 + 2, 1);
-        set(10, y0 + 1, 1);
-        set(10, y0 + 2, 1);
-        set(9, y0 + 3, 3); // subtle nose dot
-      }
-      break;
-
-    case 'star': // Crisp adorable sparkly star-struck eyes (clean, never cluttered!)
-      set(6, y0 + 1, 1); set(7, y0 + 1, 6); set(7, y0 + 2, 1); set(6, y0 + 2, 1);
-      set(10, y0 + 1, 6); set(11, y0 + 1, 1); set(10, y0 + 2, 1); set(11, y0 + 2, 1);
-      set(9, y0 + 3, 3);
-      break;
-
-    case 'deadpan': // Half-lidded flat unimpressed bars
-      set(6, y0 + 1, 3); set(7, y0 + 1, 3);
-      set(6, y0 + 2, 1); set(7, y0 + 2, 1);
-      set(10, y0 + 1, 3); set(11, y0 + 1, 3);
-      set(10, y0 + 2, 1); set(11, y0 + 2, 1);
-      set(8, y0 + 3, 3); set(9, y0 + 3, 3);
-      break;
-
-    case 'happy': // Joyful ^ ^ curved eyes + cute tiny smile
-      set(6, y0 + 2, 1); set(7, y0 + 1, 1); set(8, y0 + 2, 1);
-      set(10, y0 + 1, 1); set(11, y0 + 2, 1);
-      set(9, y0 + 3, 1);
-      break;
-
-    case 'shades': // Cool monochrome aviator sunglasses with emissive glint! (raised 1px for crisp chin)
-      for (let x = 5; x <= 11; x++) set(x, y0 + 0, 1);
-      set(5, y0 + 1, 1); set(6, y0 + 1, 2); set(7, y0 + 1, 6); set(8, y0 + 1, 1);
-      set(9, y0 + 1, 1); set(10, y0 + 1, 6); set(11, y0 + 1, 1);
-      set(6, y0 + 2, 1); set(7, y0 + 2, 1); set(10, y0 + 2, 1); set(11, y0 + 2, 1);
-      set(9, y0 + 3, 1);
-      break;
-
-    case 'shock': // Wide O_O startled eyes + open 'o' mouth!
-      set(6, y0 + 1, 1); set(7, y0 + 1, 5); set(8, y0 + 1, 1);
-      set(6, y0 + 2, 1); set(7, y0 + 2, 1); set(8, y0 + 2, 1);
-      set(10, y0 + 1, 1); set(11, y0 + 1, 5);
-      set(10, y0 + 2, 1); set(11, y0 + 2, 1);
-      set(9, y0 + 3, 1); set(9, y0 + 4, 1);
-      break;
-
-    default:
-      set(7, y0 + 1, eyeTone); set(7, y0 + 2, eyeTone);
-      set(10, y0 + 1, eyeTone); set(10, y0 + 2, eyeTone);
-      break;
-  }
-}
-
-// ---- 7. Layer 4: 8 Hats (anchored to head top y = 0..7 + headDy) ----
-// Drawn cleanly with crisp 1px dark ink outline!
-const HAT_GRIDS = {
-  // Exact cozy tilted ribbed knit beanie matching the user's reference! (curved cuff keeps head round!)
-  beanie: {
-    yOff: 2,
-    coverEars: false,
-    grid: [
-      '....KKKKKK......', // y=2 cozy rounded top
-      '..KKDMMDMKK.....', // y=3 ribbed knit top
-      '.KDMMDMDDMMK....', // y=4 tilted knit stripes
-      '.KDDMMDMDDMK....', // y=5 cozy curved cuff
-      '.KKKKKKK..KK....', // y=6 diagonal curve opens up cute round forehead!
-    ],
-  },
-  // Iconic round monochrome glass astronaut helmet dome (clean bubble rim + curved glass glint!)
-  helmet: {
-    yOff: 1,
-    coverEars: false,
-    overlayOnly: true,
-    grid: [
-      '....KKKKKKK.....', // y=1 outer glass rim
-      '..KKGGGGGGGKK...', // y=2 soft glass dome shine
-      '.KGEE.....GGK...', // y=3 curved bright specular glint on upper-left!
-      '.KGE........GK..', // y=4
-      '.KG..........K..', // y=5
-      'KG...........GK.', // y=6
-      'K.............K.', // y=7
-      'K.............K.', // y=8
-      'K.............K.', // y=9
-      '.K...........K..', // y=10
-      '.KK.........KK..', // y=11
-      '..KKLLLLLLLKK...', // y=12 sturdy steel neck collar ring
-      '...KKKKKKKKK....', // y=13
-    ],
-  },
-  // Tall puffy pleated chef toque
-  chef: {
-    yOff: 0,
-    grid: [
-      '...KK.KKK.KK....', // y=0 puffy top lobes
-      '..KWWKWWWKWWK...', // y=1
-      '..KWWLWWWLWWK...', // y=2 chef pleats
-      '...KWWWWWWWK....', // y=3
-      '...KDDDDDDDK....', // y=4 crisp chef headband
-      '...KKKKKKKKK....', // y=5
-    ],
-  },
-  // Construction safety hardhat with ridge & forward visor brim
-  hardhat: {
-    yOff: 2,
-    grid: [
-      '....KKKKKK......', // y=2
-      '...KLLWLLLK.....', // y=3 white center safety ridge
-      '..KLLMWMLLLK....', // y=4
-      '..KDDDDDDDDKKK..', // y=5 forward safety brim!
-      '..KKKKKKKKKKKK..', // y=6
-    ],
-  },
-  // Starship naval captain peaked cap with glowing star emblem
-  captain: {
-    yOff: 1,
-    grid: [
-      '..KKKKKKKKKK....', // y=1 flat officer crown
-      '..KWWWWWWWWK....', // y=2 crisp white top
-      '...KWWWEWWK.....', // y=3 glowing emissive star emblem!
-      '...KDDDDDDKKKK..', // y=4 dark band + forward visor peak
-      '...KKKKKKKKKKK..', // y=5
-    ],
-  },
-  // Hilarious whole monochrome fish balanced right on top of the head!
-  fish_top: {
-    yOff: 1,
-    grid: [
-      '......KKK.......', // y=1 dorsal fin
-      '.KK..KWWWK......', // y=2 bright white fish body
-      '.KWKWWWLKWK.....', // y=3 forked tail + plump body + crisp K eye!
-      '.KK..KLLKK......', // y=4
-      '......KKK.......', // y=5
-    ],
-  },
-  // Sci-fi twin glowing bobble antennae
-  antenna: {
-    yOff: 0,
-    grid: [
-      '..KE.......EK...', // y=0 glowing emissive tips!
-      '...K.......K....', // y=1 thin stalks
-      '....K.....K.....', // y=2
-      '....K.....K.....', // y=3
-      '....KKKKKKK.....', // y=4 sleek headband
-    ],
-  },
-  // Regal 3-prong miniature monochrome crown with emissive jewel
-  crown: {
-    yOff: 1,
-    grid: [
-      '....K..K..K.....', // y=1 3 prongs
-      '....KWKWKWK.....', // y=2
-      '....KLWEWLK.....', // y=3 glowing center gem
-      '....KKKKKKK.....', // y=4
-    ],
-  },
-};
-
-// ---- 8. Layer 4B: 8 Held Props (held in front paw on right side x=10..15, y=10..17) ----
-const PROP_GRIDS = {
-  wrench: {
-    xOff: 10, yOff: 10,
-    grid: [
-      '..K.K.', // C-jaw spanner head
-      '..KLK.',
-      '..KMK.',
-      '.KMK..',
-      '.KK...',
-    ],
-  },
-  spatula: {
-    xOff: 10, yOff: 9,
-    grid: [
-      '..KKK.', // flat shiny turner head
-      '.KWLWK',
-      '.KWLWK',
-      '..KDK.',
-      '..KDK.',
-      '..KK..',
-    ],
-  },
-  fish: {
-    xOff: 10, yOff: 12,
-    grid: [
-      '..KKK.', // plump held fish!
-      'KKLWWK',
-      'KMWKDK',
-      'KKLLK.',
-    ],
-  },
-  mug: {
-    xOff: 10, yOff: 11,
-    grid: [
-      '..L...', // cute steam wisp!
-      '.KKKK.',
-      '.KWWKK', // white mug + handle
-      '.KLLKK',
-      '.KKKK.',
-    ],
-  },
-  welder: {
-    xOff: 10, yOff: 11,
-    grid: [
-      '....E.', // glowing weld arc spark!
-      '..KKE.',
-      '.KDDK.',
-      '.KMK..',
-      '.KK...',
-    ],
-  },
-  box: {
-    xOff: 9, yOff: 11,
-    grid: [
-      '.KKKKK.', // cute cardboard parcel!
-      '.KLLLK.',
-      '.KLDLK.', // tape seam
-      '.KMMMK.',
-      '.KKKKK.',
-    ],
-  },
-  laser: {
-    xOff: 10, yOff: 12,
-    grid: [
-      '.KKKKE', // raygun barrel + glowing emitter tip!
-      '.KLDKK',
-      '.KK...',
-    ],
-  },
-  scanner: {
-    xOff: 10, yOff: 11,
-    grid: [
-      '..KKK.', // glowing tricorder screen!
-      '.KEEEK',
-      '.KDDDK',
-      '.KMMMK',
-      '..KKK.',
-    ],
-  },
-};
-
-// ---- 9. Fur Pattern Shader Pass (recolors white head/ear/tail fur pixels cleanly) ----
-function applyFurPattern(buf, fur, headDy, isNap) {
-  const hy = 5 + headDy;
-  const isFur = (t) => t === 5; // Only tint base 'W' fur pixels, NEVER outline 'K' or suit 'L'
-
-  if (fur === 'chalk') {
-    // Clean chalk-white cat with subtle soft silver shadow on bottom chin row
-    for (let x = 4; x <= 10; x++) {
-      const idx = (hy + 7) * CAT_W + x;
-      if (hy + 7 < CAT_H && buf[idx] === 5) buf[idx] = 4;
-    }
-    return;
-  }
-
-  if (fur === 'cow') {
-    // Bold dark charcoal cow/tuxedo patch on upper-left ear & forehead + dark tail tip!
-    for (let y = Math.max(0, hy - 3); y <= Math.min(CAT_H - 1, hy + 2); y++) {
-      for (let x = 2; x <= 6; x++) {
-        if (y === hy + 2 && x >= 5) continue;
-        const idx = y * CAT_W + x;
-        if (isFur(buf[idx])) buf[idx] = 2; // D charcoal patch
-      }
-    }
-    // Small dark spot on right ear tip
-    for (let y = Math.max(0, hy - 3); y <= Math.min(CAT_H - 1, hy - 1); y++) {
-      for (let x = 9; x <= 11; x++) {
-        const idx = y * CAT_W + x;
-        if (isFur(buf[idx])) buf[idx] = 2;
-      }
-    }
-    // Dark tail tip
-    if (!isNap) {
-      for (let y = 10; y <= 13; y++) {
-        for (let x = 0; x <= 2; x++) {
-          const idx = y * CAT_W + x;
-          if (buf[idx] === 5) buf[idx] = 2;
-        }
-      }
-    }
-    return;
-  }
-
-  if (fur === 'tabby') {
-    // Soft silver coat (L) with crisp mid-dark (M/D) forehead M-stripes & cheek stripes!
-    for (let y = Math.max(0, hy - 3); y <= Math.min(CAT_H - 1, hy + 7); y++) {
-      for (let x = 2; x <= 12; x++) {
-        const idx = y * CAT_W + x;
-        if (isFur(buf[idx])) {
-          // Keep lower muzzle bright white for cute tabby contrast!
-          if (y >= hy + 4 && x >= 6 && x <= 11) continue;
-          buf[idx] = 4; // L silver fur
-        }
-      }
-    }
-    // Forehead tabby stripes (M/D)
-    const setStripe = (x, y, t) => {
-      if (x >= 0 && x < CAT_W && y >= 0 && y < CAT_H && (buf[y * CAT_W + x] === 4 || buf[y * CAT_W + x] === 5)) {
-        buf[y * CAT_W + x] = t;
-      }
-    };
-    setStripe(5, hy + 1, 2); setStripe(7, hy + 1, 2); setStripe(9, hy + 1, 2);
-    setStripe(6, hy + 2, 3); setStripe(8, hy + 2, 3);
-    // Cheek stripes on left side
-    setStripe(3, hy + 3, 3); setStripe(4, hy + 3, 3);
-    setStripe(3, hy + 5, 3); setStripe(4, hy + 5, 3);
-    return;
-  }
-
-  if (fur === 'siamese') {
-    // High-contrast monochrome Siamese: dark charcoal ears + shaded cheeks + dark tail,
-    // keeping central eye mask pale so dot eyes ALWAYS pop crisply even in 1-BIT mode!
-    for (let y = Math.max(0, hy - 3); y <= Math.min(CAT_H - 1, hy + 0); y++) {
-      for (let x = 2; x <= 12; x++) {
-        const idx = y * CAT_W + x;
-        if (isFur(buf[idx])) buf[idx] = 2; // dark Siamese ears!
-      }
-    }
-    // Soft shaded outer cheeks & chin rim
-    for (let y = hy + 1; y <= Math.min(CAT_H - 1, hy + 7); y++) {
-      for (const x of [3, 4, 11]) {
-        const idx = y * CAT_W + x;
-        if (isFur(buf[idx])) buf[idx] = 4; // L cream/silver shade
-      }
-    }
-    // Dark Siamese nose/muzzle bridge dot below eye line
-    const ny = hy + 5;
-    if (ny < CAT_H) {
-      if (isFur(buf[ny * CAT_W + 8])) buf[ny * CAT_W + 8] = 2;
-      if (isFur(buf[ny * CAT_W + 9])) buf[ny * CAT_W + 9] = 3;
-    }
-    // Dark tail
-    for (let y = 10; y <= 14; y++) {
-      for (let x = 0; x <= 3; x++) {
-        const idx = y * CAT_W + x;
-        if (buf[idx] === 5) buf[idx] = 2;
-      }
-    }
-  }
-}
-
-// ---- 10. Paperdoll Compositor & Horizontal Span Compiler (Cached for WebGL2 Speed!) ----
-function stampGrid(buf, grid, xOff, yOff, overlayOnly = false) {
-  for (let r = 0; r < grid.length; r++) {
-    const yy = yOff + r;
-    if (yy < 0 || yy >= CAT_H) continue;
-    const row = grid[r];
-    for (let c = 0; c < row.length; c++) {
-      const xx = xOff + c;
-      if (xx < 0 || xx >= CAT_W) continue;
-      const t = CHAR_TO_TONE[row[c]] || 0;
-      if (t !== 0) {
-        buf[yy * CAT_W + xx] = t;
-      } else if (!overlayOnly) {
-        // '.' is transparent in all layers
-      }
-    }
-  }
-}
-
-/**
- * Rasterizes any cat's 5 paperdoll layers into a 16x18 Uint8Array of tone indices (0..7).
- * Exported so preview tools and unit tests can inspect exact pixels!
- */
-export function rasterizeCatPixels(cat, animState = {}) {
-  const buf = new Uint8Array(CAT_W * CAT_H);
-  const pose = animState.pose || cat.pose || 'idle';
-  const frames = BODY_ANIMS[pose] || BODY_ANIMS.idle;
-  const frameIdx = (animState.frame ?? cat.animFrame ?? 0) & 1;
-  const body = frames[frameIdx];
-  const headDy = body.headDy || 0;
-  const isNap = !!body.isNap;
-
-  // Layer 1: Base stubby body + tail
-  stampGrid(buf, body.grid, 0, 0);
-
-  // Optional EVA backpack oxygen tank on back (when isEva and not napping)
-  if (cat.isEva && !isNap) {
-    stampGrid(buf, [
-      'KKK',
-      'KLK',
-      'KMK',
-      'KKK',
-    ], 1, 13);
-  }
-
-  // Optional SSR 4-ARM CHEF extra waving chibi back-arms holding a mini spatula!
-  if (cat.isSSR && cat.ssrId === 'four_arm_chef' && !isNap) {
-    const armDy = frameIdx === 0 ? 0 : -1;
-    stampGrid(buf, [
-      'KKK',
-      'KWE',
-      '.KK',
-      '..K',
-    ], 0, 10 + armDy);
-  }
-
-  // Layer 2A: Round micro-chibi head base
-  stampGrid(buf, HEAD_GRID, 0, 5 + headDy);
-
-  // Layer 2B: Ears (normal cat ears drawn before hat; Impostor wiggly tentacle tell drawn AFTER hat!)
-  if (!cat.isImpostor) {
-    const earGrid = EAR_GRIDS[cat.ear] || EAR_GRIDS.pointy;
-    stampGrid(buf, earGrid, 0, 2 + headDy);
-  } else {
-    stampGrid(buf, EAR_GRIDS.pointy, 0, 2 + headDy);
-  }
-
-  // Layer 2C: Monochrome fur pattern shading (chalk / cow / tabby / siamese)
-  applyFurPattern(buf, cat.fur || 'chalk', headDy, isNap);
-
-  // Layer 3: Dynamic facial expression
-  const activeExpr = animState.expr || cat.expr || 'dot';
-  const alienEyePulse = !!(cat.isImpostor && animState.alienEyePulse);
-  applyExpression(buf, activeExpr, headDy, { isNap, emissiveEyes: alienEyePulse });
-
-  // Layer 4A: Hat (and EVA glass helmet dome if isEva!)
-  const hatName = cat.isEva ? 'helmet' : (cat.hat || 'beanie');
-  const hatDef = HAT_GRIDS[hatName];
-  if (hatDef) {
-    // For glass helmet, soften dark cheek side-outline slightly inside the glass bubble so it reads as airy glass!
-    if (hatName === 'helmet') {
-      for (let ry = 7 + headDy; ry <= 10 + headDy; ry++) {
-        if (ry >= 0 && ry < CAT_H) {
-          if (buf[ry * CAT_W + 2] === 1) buf[ry * CAT_W + 2] = 4;
-          if (buf[ry * CAT_W + 12] === 1) buf[ry * CAT_W + 12] = 4;
-        }
-      }
-    }
-    stampGrid(buf, hatDef.grid, 0, hatDef.yOff + headDy, !!hatDef.overlayOnly);
-    // Keep beanie unmistakably feline by letting tiny 1px ear-tips peek subtly at top corners
-    if (hatName === 'beanie' && !cat.isImpostor) {
-      const ey = Math.max(0, 2 + headDy);
-      buf[ey * CAT_W + 3] = 1;
-      buf[ey * CAT_W + 10] = 1;
-    }
-  }
-
-  // Impostor unmistakable comical wiggly tentacle ears (drawn AFTER hat so they ALWAYS wiggle visibly!)
-  if (cat.isImpostor) {
-    const wig = (animState.alienWiggle ?? 0) & 1;
-    const tentacleGrid = wig === 0
-      ? [
-          '.KE.........EK..',
-          '..K.........K...',
-          '...K.......K....',
-        ]
-      : [
-          '...EK.....KE....',
-          '...K.......K....',
-          '...K.......K....',
-        ];
-    stampGrid(buf, tentacleGrid, 0, Math.max(0, headDy), true);
-  }
-
-  // Layer 4B: Held prop (hidden while curled up in nap)
-  if (!isNap && cat.prop && PROP_GRIDS[cat.prop]) {
-    const p = PROP_GRIDS[cat.prop];
-    stampGrid(buf, p.grid, p.xOff + (body.propDx || 0), p.yOff + (body.propDy || 0));
-  }
-
-  // Layer 5: SSR subtle bright emissive halo / orbiting pixel sparkles!
-  if (cat.isSSR) {
-    const sp = (animState.ssrSparkle ?? frameIdx) & 1;
-    const setE = (x, y, t = 6) => {
-      if (x >= 0 && x < CAT_W && y >= 0 && y < CAT_H && buf[y * CAT_W + x] === 0) {
-        buf[y * CAT_W + x] = t;
-      }
-    };
-    if (sp === 0) {
-      setE(1, 3 + headDy, 6);
-      setE(14, 2 + headDy, 6);
-      setE(14, 9 + headDy, 7);
-    } else {
-      setE(0, 5 + headDy, 7);
-      setE(13, 1 + headDy, 6);
-      setE(1, 9 + headDy, 6);
-    }
-    // Glow Core Cat gets a glowing core pixel on the spacesuit chest!
-    if (cat.ssrId === 'glow_core_cat' && !isNap) {
-      buf[14 * CAT_W + 7] = 6;
-    }
-  }
-
-  return buf;
-}
-
-const SPAN_CACHE = new Map();
-
-function getCompiledSpans(cat, animState) {
-  const pose = animState.pose || cat.pose || 'idle';
-  const frame = (animState.frame ?? cat.animFrame ?? 0) & 1;
-  const expr = animState.expr || cat.expr || 'dot';
-  const alienWiggle = cat.isImpostor ? ((animState.alienWiggle ?? 0) & 1) : 0;
-  const alienEyePulse = cat.isImpostor && animState.alienEyePulse ? 1 : 0;
-  const ssrSparkle = cat.isSSR ? ((animState.ssrSparkle ?? frame) & 1) : 0;
-
-  const key = [
-    pose, frame, cat.ear, cat.fur, expr,
-    cat.isEva ? 'helmet' : cat.hat,
-    cat.prop || '',
-    cat.isEva ? 1 : 0,
-    cat.isSSR ? (cat.ssrId || 'ssr') : 0,
-    ssrSparkle,
-    cat.isImpostor ? 1 : 0,
-    alienWiggle,
-    alienEyePulse,
-  ].join('|');
-
-  let compiled = SPAN_CACHE.get(key);
-  if (compiled) return compiled;
-
-  const buf = rasterizeCatPixels(cat, {
-    pose, frame, expr, alienWiggle, alienEyePulse, ssrSparkle,
-  });
-
+  // Compile horizontal spans split into normal (emis===0) and emissive (emis>0) runs
   const normalSpans = [];
   const emisSpans = [];
-
-  for (let y = 0; y < CAT_H; y++) {
+  for (let y = 0; y < h; y++) {
     let x = 0;
-    while (x < CAT_W) {
-      const t = buf[y * CAT_W + x];
+    while (x < w) {
+      const idx = y * w + x;
+      const t = pixels[idx];
       if (t === 0) { x++; continue; }
+      const e = emis[idx];
       let len = 1;
-      while (x + len < CAT_W && buf[y * CAT_W + x + len] === t) len++;
-      if (t === 6 || t === 7) {
-        emisSpans.push([x, y, len, t]);
+      while (x + len < w && pixels[idx + len] === t && emis[idx + len] === e) len++;
+      if (e > 0) {
+        emisSpans.push([x, y, len, t, e]);
       } else {
-        normalSpans.push([x, y, len, t]);
+        normalSpans.push([x, y, len, t, 0]);
       }
       x += len;
     }
   }
 
-  compiled = { w: CAT_W, h: CAT_H, normalSpans, emisSpans };
-  if (SPAN_CACHE.size > 1200) SPAN_CACHE.clear();
-  SPAN_CACHE.set(key, compiled);
+  const compiled = { w, h, pixels, emis, normalSpans, emisSpans };
+  DECODED_SPRITES[key] = compiled;
   return compiled;
 }
 
-// ---- 11. Cat Factory ----
+/**
+ * Selects the exact NB3 chibi sprite archetype for a cat based on state, personality, hat & fur.
+ */
+export function selectCatSpriteKey(cat, animState = {}) {
+  const pose = animState.pose || cat.pose || 'idle';
+  const frame = (animState.frame ?? cat.animFrame ?? 0) & 1;
+
+  if (cat.isImpostor) return 'cat_impostor';
+  if (cat.isEva) return 'cat_eva';
+
+  if (cat.isSSR) {
+    if (cat.ssrId === 'four_arm_chef') return 'cat_ssr_chef';
+    if (cat.ssrId === 'captain_shades') return 'cat_captain';
+    if (cat.ssrId === 'glow_core_cat') return 'cat_eva';
+    return 'cat_ssr_chef';
+  }
+
+  if (pose === 'nap') {
+    if (cat.personality === 'BOX_LOVER') return 'cat_box';
+    return 'cat_nap';
+  }
+
+  const hat = cat.hat || 'beanie';
+  if (hat === 'beanie') return frame === 1 && pose === 'walk' ? 'cat_beanie_b' : (frame === 1 && pose === 'work' ? 'cat_beanie_b' : 'cat_beanie_a');
+  if (hat === 'helmet') return 'cat_eva';
+  if (hat === 'chef') return 'cat_chef';
+  if (hat === 'hardhat') return 'cat_engineer';
+  if (hat === 'captain') return 'cat_captain';
+
+  // For open-head hats ('fish_top', 'antenna', 'crown'), showcase fur & personality archetypes!
+  if (cat.personality === 'BOX_LOVER' && pose !== 'walk') return 'cat_box';
+  if (cat.fur === 'tabby') return 'cat_tabby';
+  if (cat.fur === 'cow') return 'cat_cow';
+  return frame === 1 && pose === 'walk' ? 'cat_beanie_b' : 'cat_beanie_a';
+}
+
+/**
+ * Exports a 20x22 padded Uint8Array (bottom-centered) of tone indices (0..5) for unit tests/previews.
+ */
+export function rasterizeCatPixels(cat, animState = {}) {
+  const key = selectCatSpriteKey(cat, animState);
+  const spr = getDecodedSprite(key);
+  const out = new Uint8Array(CAT_W * CAT_H);
+  const ox = Math.floor((CAT_W - spr.w) * 0.5);
+  const oy = CAT_H - spr.h;
+  for (let y = 0; y < spr.h; y++) {
+    const dy = oy + y;
+    if (dy < 0 || dy >= CAT_H) continue;
+    for (let x = 0; x < spr.w; x++) {
+      const dx = ox + x;
+      if (dx < 0 || dx >= CAT_W) continue;
+      out[dy * CAT_W + dx] = spr.pixels[y * spr.w + x];
+    }
+  }
+  return out;
+}
+
+// ---- 5. Cat Factory ----
 let _catSeq = 1;
 
 function pick(arr, rng) {
@@ -993,7 +257,7 @@ function rand(rng) {
 }
 
 /**
- * Creates a procedural micro-chibi cat astronaut.
+ * Creates a procedural micro-chibi cat astronaut backed by NB3 sprites + coat variants.
  * Supports opts: { deck, col, x, y, isEva, isSSR, isImpostor, hat, prop, ear, fur, expr, personality, name, ssrId }
  */
 export function createCat(rng, opts = {}) {
@@ -1016,16 +280,16 @@ export function createCat(rng, opts = {}) {
   const deck = opts.deck ?? 0;
   const col = opts.col ?? (rand(rng) < 0.5 ? 0 : 1);
   const defaultX = isEva
-    ? (SHIP_RIGHT + 14)
+    ? 342
     : (COL_X[col] + 24 + Math.floor(rand(rng) * (COL_W - 48)));
-  const x = opts.x ?? defaultX;
+  const x = isEva ? Math.max(342, opts.x ?? defaultX) : (opts.x ?? defaultX);
   const y = opts.y ?? (isEva ? (DECK0_Y + 30) : deckFloorY(deck));
 
   const hat = opts.hat
     ?? (isEva ? 'helmet'
-      : isImpostor ? pick(['beanie', 'fish_top', 'antenna'], rng)
+      : isImpostor ? 'beanie'
       : ssrArchetype ? ssrArchetype.hat
-      : (rand(rng) < 0.65 ? pick(pDef.prefHats, rng) : pick(HATS, rng)));
+      : (rand(rng) < 0.68 ? pick(pDef.prefHats, rng) : pick(HATS, rng)));
 
   const prop = opts.prop
     ?? (isImpostor ? 'fish'
@@ -1086,10 +350,10 @@ export function createCat(rng, opts = {}) {
     sparkTimer: 0.4 + rand(rng) * 0.6,
     bubbleTimer: 1.8 + rand(rng) * 4.2,
     bubble: null, // { text, life, maxLife }
-    // EVA anchor
-    evaHomeX: isEva ? x : SHIP_RIGHT + 14,
+    // EVA anchor (centered at x=342 with +/-4px sway -> 20px sprite stays in 328..356, clear of hull_right 312..328!)
+    evaHomeX: isEva ? Math.max(342, x) : 342,
     evaHomeY: isEva ? y : DECK0_Y + 30,
-    tetherX: isEva ? SHIP_RIGHT - 2 : null,
+    tetherX: isEva ? 327 : null,
     tetherY: isEva ? DECK0_Y + 26 : null,
     // Hop offset for tactile tap/bonk/box jumps
     hopY: 0,
@@ -1097,7 +361,7 @@ export function createCat(rng, opts = {}) {
   };
 }
 
-// ---- 12. Room & State Introspection Helpers (tolerant of world.js shapes) ----
+// ---- 6. Room & State Introspection Helpers (tolerant of world.js shapes) ----
 function getDeckCount(state) {
   if (!state) return 1;
   if (Array.isArray(state.decks) && state.decks.length > 0) return state.decks.length;
@@ -1142,10 +406,6 @@ function getRoomBounds(room) {
   return { minX: rx + 12, maxX: rx + rw - 12, centerX: rx + rw * 0.5 };
 }
 
-function getRoomCenterX(room) {
-  return getRoomBounds(room).centerX;
-}
-
 function isInsideBuiltRoom(cat, rooms) {
   for (let i = 0; i < rooms.length; i++) {
     const r = rooms[i];
@@ -1160,9 +420,9 @@ function emitBubble(state, cat, text, life, hooks) {
   const dur = life ?? 1.6;
   cat.bubble = { text, life: dur, maxLife: dur };
   if (hooks && typeof hooks.addBubble === 'function') {
-    hooks.addBubble(cat.x, cat.y - 22, text, dur, cat);
+    hooks.addBubble(cat.x, cat.y - 24, text, dur, cat);
   } else if (state && Array.isArray(state.bubbles)) {
-    state.bubbles.push({ x: cat.x, y: cat.y - 22, text, life: dur, maxLife: dur });
+    state.bubbles.push({ x: cat.x, y: cat.y - 24, text, life: dur, maxLife: dur });
     if (state.bubbles.length > 14) state.bubbles.shift();
   }
 }
@@ -1184,7 +444,7 @@ function emitSparks(state, x, y, count, speed, hooks) {
   }
 }
 
-// ---- 13. Impostor Bonk & Interactive Cat Tap ----
+// ---- 7. Impostor Bonk & Interactive Cat Tap ----
 /**
  * Bonks an alien impostor cat!
  * Tap 1: startles in shock, bounces & runs faster shouting 'EEP! STILL CAT!' -> { popped: false, bonusAlloy: 0 }
@@ -1213,7 +473,7 @@ export function bonkImpostor(state, cat, rng, hooks) {
       cat.targetX = COL_X[0] + 24;
     }
     emitBubble(state, cat, 'EEP! STILL CAT!', 1.5, hooks);
-    emitSparks(state, cat.x, cat.y - 10, 8, 52, hooks);
+    emitSparks(state, cat.x, cat.y - 11, 8, 52, hooks);
     if (hooks && typeof hooks.playSfx === 'function') hooks.playSfx('bonk', 1);
     return { popped: false, bonusAlloy: 0 };
   }
@@ -1230,7 +490,7 @@ export function bonkImpostor(state, cat, rng, hooks) {
     state.alloy += bonusAlloy;
   }
   emitBubble(state, cat, 'MY FISHHH!!', 1.6, hooks);
-  emitSparks(state, cat.x, cat.y - 10, 18, 86, hooks);
+  emitSparks(state, cat.x, cat.y - 11, 18, 86, hooks);
   if (hooks && typeof hooks.onToast === 'function') {
     hooks.onToast(`IMPOSTOR BONKED! +${bonusAlloy} ALLOY`);
   } else if (state && 'toast' in state) {
@@ -1258,7 +518,7 @@ export function tapCat(state, cat, rng, hooks) {
     cat.exprTimer = 1.6;
     cat.stateTimer = 2.4;
     emitBubble(state, cat, 'IM AWAKE!!', 1.5, hooks);
-    emitSparks(state, cat.x, cat.y - 10, 6, 40, hooks);
+    emitSparks(state, cat.x, cat.y - 11, 6, 40, hooks);
     if (hooks && typeof hooks.playSfx === 'function') hooks.playSfx('cryo');
     return { kind: 'woke_slacker' };
   }
@@ -1266,16 +526,15 @@ export function tapCat(state, cat, rng, hooks) {
   cat.exprTimer = 1.4;
   const pDef = PERSONALITIES[cat.personality] || PERSONALITIES.CURIOUS;
   emitBubble(state, cat, pick(pDef.bubbles, rng), 1.4, hooks);
-  emitSparks(state, cat.x, cat.y - 10, 5, 34, hooks);
+  emitSparks(state, cat.x, cat.y - 11, 5, 34, hooks);
   if (hooks && typeof hooks.playSfx === 'function') hooks.playSfx('ui');
   return { kind: 'pet' };
 }
 
-// ---- 14. Goal Selection per Personality (strictly constrained to built rooms!) ----
+// ---- 8. Goal Selection per Personality (strictly constrained to built rooms!) ----
 function pickNextGoal(state, cat, rooms, deckCount, rng) {
   const pKey = cat.personality;
 
-  // Defensive fallback if zero rooms exist yet
   if (!rooms || rooms.length === 0) {
     cat.targetDeck = 0;
     cat.targetX = COL_X[0] + 24;
@@ -1330,7 +589,6 @@ function pickNextGoal(state, cat, rooms, deckCount, rng) {
   }
 
   if (pKey === 'FOODIE') {
-    // Always prefers visiting the nearest built FISH room for snacks!
     const fishRooms = rooms.filter((r) => r.typeId === 'fish');
     if (fishRooms.length > 0 && rand(rng) < 0.78) {
       fishRooms.sort((a, b) => Math.abs(a.deck - cat.deck) - Math.abs(b.deck - cat.deck));
@@ -1352,7 +610,6 @@ function pickNextGoal(state, cat, rooms, deckCount, rng) {
       assignRoomDest(rm, 'nap', 3.8 + rand(rng) * 3.0, b.centerX + (rand(rng) - 0.5) * 36);
       return;
     }
-    // Hop into a cozy corner inside a built room!
     const rm = pick(rooms, rng);
     const b = getRoomBounds(rm);
     const cornerX = rand(rng) < 0.5 ? (b.minX + 4) : (b.maxX - 4);
@@ -1375,9 +632,9 @@ function pickNextGoal(state, cat, rooms, deckCount, rng) {
   assignRoomDest(rm, 'gaze', 2.4 + rand(rng) * 2.0, edgeX);
 }
 
-// ---- 15. Main Cat FSM Simulation Step ----
+// ---- 9. Main Cat FSM Simulation Step ----
 /**
- * Steps all cats: deck walking, glass elevator travel between decks, EVA zero-G float,
+ * Steps all cats: deck walking, synchronized glass elevator travel, EVA zero-G float,
  * 5 personality routines, dynamic expressions, speech bubbles, and impostor comedy sprint/yeet.
  */
 export function stepCats(state, dt, rng, hooks) {
@@ -1387,7 +644,8 @@ export function stepCats(state, dt, rng, hooks) {
   const rooms = getAllRooms(state);
   const baseWalkSpeed = 34;
   const maxFloorY = deckFloorY(Math.max(0, deckCount - 1));
-  const elevWaitX = COL_X[0] + 6; // x=98: firmly on solid steel room floor (floor starts at x=88), zero shaft overhang!
+  // x=98: firmly on solid steel room floor (floor starts at x=88; 20px sprite spans 88..108, ZERO shaft overhang!)
+  const elevWaitX = COL_X[0] + 6;
 
   // Read current elevator car Y from world state (synced with world.js state.elevator.y & state.elevY)
   let elevY = (state.elevator && typeof state.elevator.y === 'number')
@@ -1413,7 +671,7 @@ export function stepCats(state, dt, rng, hooks) {
     }
   }
 
-  // ---- Elevator Dispatch (single synchronized car: riders stay locked inside, waiters stand on floor!) ----
+  // ---- Elevator Dispatch (single synchronized car: riders locked inside, waiters stand on floor!) ----
   const riders = [];
   const waiters = [];
   for (let i = 0; i < state.cats.length; i++) {
@@ -1442,7 +700,7 @@ export function stepCats(state, dt, rng, hooks) {
     }
   }
 
-  // Board any waiting cats whose deck floor the elevator car has reached (max 2 co-riders so car looks tidy)
+  // Board any waiting cats whose deck floor the elevator car has reached (max 2 co-riders)
   let riderCount = riders.length;
   for (let i = 0; i < waiters.length; i++) {
     const w = waiters[i];
@@ -1501,16 +759,16 @@ export function stepCats(state, dt, rng, hooks) {
       continue;
     }
 
-    // ---- Mode: EVA Tethered Cat floating outside Deck 0 ----
+    // ---- Mode: EVA Tethered Cat floating outside Deck 0 (clear of hull_right 312..328!) ----
     if (cat.isEva) {
       cat.pose = 'idle';
       cat.animFrame = Math.floor(cat.animTime * 2.2) & 1;
-      const hx = cat.evaHomeX ?? (SHIP_RIGHT + 14);
+      const hx = Math.max(342, cat.evaHomeX ?? 342);
       const hy = cat.evaHomeY ?? (DECK0_Y + 30);
-      cat.x = hx + Math.sin(cat.phase * 0.55) * 6.5;
-      cat.y = hy + Math.cos(cat.phase * 0.72) * 8.5;
+      cat.x = hx + Math.sin(cat.phase * 0.55) * 4.0;
+      cat.y = hy + Math.cos(cat.phase * 0.72) * 8.0;
       cat.dir = Math.cos(cat.phase * 0.55) >= 0 ? -1 : 1;
-      cat.tetherX = SHIP_RIGHT - 2;
+      cat.tetherX = 327;
       cat.tetherY = DECK0_Y + 26;
 
       cat.bubbleTimer -= clampedDt;
@@ -1524,7 +782,7 @@ export function stepCats(state, dt, rng, hooks) {
     // ---- Mode: Impostor Alien Cat Comedy Run (never harms rooms!) ----
     if (cat.isImpostor) {
       const speed = baseWalkSpeed * (cat.speedMult || 1.55);
-      cat.prop = 'fish'; // Always clutching stolen fish!
+      cat.prop = 'fish';
       cat.animFrame = Math.floor(cat.animTime * 9.0) & 1;
 
       if (cat.mode === 'to_elev') {
@@ -1552,7 +810,6 @@ export function stepCats(state, dt, rng, hooks) {
         cat.pose = 'idle';
         const destDeck = Math.max(0, Math.min(deckCount - 1, cat.targetDeck ?? 0));
         const ty = deckFloorY(destDeck);
-        // Strictly lock riding cat inside the glass elevator carriage!
         cat.y = elevY;
         if (Math.abs(elevY - ty) <= 3) {
           cat.y = ty;
@@ -1566,7 +823,6 @@ export function stepCats(state, dt, rng, hooks) {
         cat.pose = 'walk';
         const dx = cat.targetX - cat.x;
         if (Math.abs(dx) <= 4) {
-          // Pick another built room (never unbuilt decks or empty + BUILD slots!)
           if (rooms.length > 0) {
             const sameDeckRooms = rooms.filter((r) => r.deck === cat.deck);
             const jumpDeck = rooms.some((r) => r.deck !== cat.deck) && rand(rng) < 0.4;
@@ -1617,7 +873,7 @@ export function stepCats(state, dt, rng, hooks) {
       cat.animFrame = Math.floor(cat.animTime * 2.2) & 1;
       cat.x = elevWaitX;
       cat.y = deckFloorY(cat.deck);
-      cat.dir = -1; // Face elevator door while waiting!
+      cat.dir = -1;
       if (cat.targetDeck === cat.deck) {
         cat.mode = 'walk';
       }
@@ -1626,7 +882,6 @@ export function stepCats(state, dt, rng, hooks) {
       cat.animFrame = Math.floor(cat.animTime * 2.5) & 1;
       const destDeck = Math.max(0, Math.min(deckCount - 1, cat.targetDeck ?? 0));
       const targetY = deckFloorY(destDeck);
-      // Strictly lock riding cat to the physical glass elevator car (ZERO levitation!)
       cat.y = elevY;
       if (Math.abs(elevY - targetY) <= 3) {
         cat.y = targetY;
@@ -1642,11 +897,10 @@ export function stepCats(state, dt, rng, hooks) {
         cat.x = cat.targetX;
         cat.mode = cat.nextMode || 'idle';
         cat.stateTimer = cat.nextDuration || (2.0 + rand(rng) * 2.5);
-        // Personality arrival flourish!
         if (cat.mode === 'nap') {
           cat.pose = 'nap';
           if (cat.personality === 'BOX_LOVER') {
-            cat.hopVy = -44; // cute hop into box!
+            cat.hopVy = -44;
             emitBubble(state, cat, pick(['BOX!', 'IF I FIT'], rng), 1.6, hooks);
           } else if (cat.personality === 'SLACKER') {
             emitBubble(state, cat, pick(['Zzz', '5 MIN'], rng), 1.6, hooks);
@@ -1660,7 +914,7 @@ export function stepCats(state, dt, rng, hooks) {
           cat.pose = 'idle';
           cat.expr = 'star';
           cat.exprTimer = 2.4;
-          cat.dir = cat.x > 180 ? 1 : -1; // face outward toward window/space!
+          cat.dir = cat.x > 180 ? 1 : -1;
           emitBubble(state, cat, pick(['OOO!', 'STAR!'], rng), 1.6, hooks);
         } else if (cat.mode === 'work') {
           cat.pose = 'work';
@@ -1677,12 +931,11 @@ export function stepCats(state, dt, rng, hooks) {
       cat.y = deckFloorY(cat.deck);
       cat.animFrame = Math.floor(cat.animTime * (cat.personality === 'WORKAHOLIC' ? 6.8 : 4.5)) & 1;
 
-      // WORKAHOLIC throws welding/tool sparks while working!
       if (cat.mode === 'work' && (cat.personality === 'WORKAHOLIC' || cat.isSSR)) {
         cat.sparkTimer -= clampedDt;
         if (cat.sparkTimer <= 0) {
           cat.sparkTimer = 0.55 + rand(rng) * 0.65;
-          emitSparks(state, cat.x + cat.dir * 7, cat.y - 7, 3, 28, hooks);
+          emitSparks(state, cat.x + cat.dir * 8, cat.y - 8, 3, 28, hooks);
         }
       }
 
@@ -1699,7 +952,6 @@ export function stepCats(state, dt, rng, hooks) {
         pickNextGoal(state, cat, rooms, deckCount, rng);
       }
     } else {
-      // 'idle' or 'gaze'
       cat.pose = 'idle';
       cat.y = deckFloorY(cat.deck);
       cat.animFrame = Math.floor(cat.animTime * 2.2) & 1;
@@ -1733,10 +985,11 @@ export function stepCats(state, dt, rng, hooks) {
   }
 }
 
-// ---- 16. WebGL2 Pixelcore G-Buffer Batch Renderer ----
+// ---- 10. WebGL2 Pixelcore G-Buffer Batch Renderer (NB3 Chibi Sprites + Emissive Flourishes!) ----
 /**
- * Draws a procedural 16x18 micro-chibi cat astronaut into pixelcore's G-buffer batch!
- * Uses compiled horizontal spans + batch.style({ z, occ: 0, emis, shade: 'round' }) + batch.rect(...).
+ * Draws an NB3-forged 2-head-tall micro-chibi cat astronaut into pixelcore's G-buffer batch!
+ * Uses WORLD coordinates (GPU subtracts scene.camera.y), viewY culling, compiled horizontal spans,
+ * monochrome coat/hat variants, EVA tether, SSR orbiting sparkles, and Impostor antenna wiggle.
  */
 export function drawCat(batch, cat, camY = 0, Z = null, opts = {}) {
   if (!batch || !cat) return;
@@ -1746,21 +999,34 @@ export function drawCat(batch, cat, camY = 0, Z = null, opts = {}) {
   const scale = opts.scale ?? 1;
   const baseEmis = opts.emis ?? 0;
 
+  const pose = opts.pose || cat.pose || 'idle';
+  const animTime = cat.animTime || 0;
+  const frame = (opts.frame ?? cat.animFrame ?? 0) & 1;
+  const spriteKey = selectCatSpriteKey(cat, { pose, frame });
+  const spr = getDecodedSprite(spriteKey);
+
+  // Cute micro-chibi bounce for non-beanie walking/working sprites (beanie already has true 2-frame stride!)
+  let bounceY = 0;
+  if (pose === 'walk' && spriteKey !== 'cat_beanie_a' && spriteKey !== 'cat_beanie_b') {
+    bounceY = frame === 1 ? -1 : 0;
+  } else if (pose === 'work' && frame === 1) {
+    bounceY = -1;
+  }
+
   // pixelcore's r.batch takes WORLD coordinates (GPU subtracts scene.camera.y automatically);
   // use viewY strictly for viewport culling so Deck 8+ cats never get culled or double-scrolled!
   const worldX = Math.round(cat.x);
-  const worldBottomY = Math.round(cat.y + (cat.hopY || 0));
+  const worldBottomY = Math.round(cat.y + (cat.hopY || 0) + bounceY);
   const viewY = worldBottomY - camY;
 
-  // Viewport cull (360x640 virtual frame with generous margin)
-  if (viewY < -36 || viewY > 680) return;
+  if (viewY < -40 || viewY > 684) return;
 
   // Draw EVA tether cable back to ship airlock in WORLD coords if floating outside!
   if (cat.isEva && opts.drawTether !== false && cat.tetherX != null && cat.tetherY != null) {
     const ax = Math.round(cat.tetherX);
     const ay = Math.round(cat.tetherY);
-    const bx = worldX - (flip ? -3 : 3);
-    const by = worldBottomY - 5;
+    const bx = worldX - (flip ? -4 : 4);
+    const by = worldBottomY - 6;
     const tetherZ = (Z && typeof Z === 'object' && Z.PROP != null) ? Z.PROP : 0.46;
     batch.style({ z: tetherZ, occ: 0, emis: 40, shade: 'flat' });
     const steps = 10;
@@ -1773,37 +1039,78 @@ export function drawCat(batch, cat, camY = 0, Z = null, opts = {}) {
     }
   }
 
-  const animTime = cat.animTime || 0;
-  const compiled = getCompiledSpans(cat, {
-    pose: opts.pose || cat.pose || 'idle',
-    frame: opts.frame ?? cat.animFrame ?? 0,
-    expr: opts.expr || cat.expr || 'dot',
-    alienWiggle: Math.floor(animTime * 5.5) & 1,
-    alienEyePulse: Math.floor(animTime * 3.8) % 3 === 0,
-    ssrSparkle: Math.floor(animTime * 3.0) & 1,
-  });
+  const pal = SHADE_VARIANTS[cat.fur] || CAT_PAL;
+  const ox = Math.round(worldX - (spr.w * scale) * 0.5);
+  const oy = Math.round(worldBottomY - spr.h * scale);
 
-  const ox = Math.round(worldX - (compiled.w * scale) * 0.5);
-  const oy = Math.round(worldBottomY - compiled.h * scale);
-
-  // Pass 1: Crisp monochrome ink-wash cat spans (receives real 2D lighting!)
-  if (compiled.normalSpans.length > 0) {
+  // Pass 1: Crisp NB3 monochrome ink-wash cat spans (receives real 2D lighting!)
+  if (spr.normalSpans.length > 0) {
     batch.style({ z, occ: 0, emis: baseEmis, shade: 'round' });
-    for (let i = 0; i < compiled.normalSpans.length; i++) {
-      const [sx, sy, len, t] = compiled.normalSpans[i];
-      const rx = flip ? ox + (compiled.w - sx - len) * scale : ox + sx * scale;
-      batch.rect(rx, oy + sy * scale, len * scale, scale, CAT_TONES[t]);
+    for (let i = 0; i < spr.normalSpans.length; i++) {
+      const [sx, sy, len, t] = spr.normalSpans[i];
+      const rx = flip ? ox + (spr.w - sx - len) * scale : ox + sx * scale;
+      batch.rect(rx, oy + sy * scale, len * scale, scale, pal[t] || CAT_PAL[t]);
     }
   }
 
-  // Pass 2: Subtle emissive glints (0..255 byte scale: EVA glass glint, SSR sparkles, impostor eyes, welder/laser)
-  if (compiled.emisSpans.length > 0) {
+  // Pass 2: Curated emissive spans (EVA helmet glass shine, SSR chef crown, captain star, impostor antenna tips)
+  if (spr.emisSpans.length > 0) {
     const hiEmis = cat.isSSR ? 215 : (cat.isImpostor ? 195 : 165);
     batch.style({ z, occ: 0, emis: Math.max(baseEmis, hiEmis), shade: 'round' });
-    for (let i = 0; i < compiled.emisSpans.length; i++) {
-      const [sx, sy, len, t] = compiled.emisSpans[i];
-      const rx = flip ? ox + (compiled.w - sx - len) * scale : ox + sx * scale;
-      batch.rect(rx, oy + sy * scale, len * scale, scale, CAT_TONES[t]);
+    for (let i = 0; i < spr.emisSpans.length; i++) {
+      const [sx, sy, len, t] = spr.emisSpans[i];
+      const rx = flip ? ox + (spr.w - sx - len) * scale : ox + sx * scale;
+      batch.rect(rx, oy + sy * scale, len * scale, scale, 0xf4f4f4);
+    }
+  }
+
+  // Pass 3: Live animated micro-flourishes (SSR twinkling sparkles, Impostor antenna wiggle, Nap Z, Shock !)
+  const hasSSR = !!cat.isSSR;
+  const hasImpostor = !!cat.isImpostor;
+  const hasShock = cat.expr === 'shock' && !hasImpostor;
+  const hasSleepZ = pose === 'nap' && spriteKey === 'cat_nap' && frame === 1;
+
+  if (hasSSR || hasImpostor || hasShock || hasSleepZ) {
+    const flourishEmis = hasSSR ? 215 : (hasImpostor ? 195 : 165);
+    batch.style({ z, occ: 0, emis: Math.max(baseEmis, flourishEmis), shade: 'round' });
+
+    if (hasSSR) {
+      const sp = Math.floor(animTime * 3.2) & 1;
+      if (sp === 0) {
+        batch.rect(ox - 1 * scale, oy + 2 * scale, scale, scale, 0xf4f4f4);
+        batch.rect(ox + spr.w * scale, oy + 1 * scale, scale, scale, 0xf4f4f4);
+        batch.rect(ox + (spr.w - 1) * scale, oy + 9 * scale, scale, scale, 0xd8d8d8);
+      } else {
+        batch.rect(ox - 2 * scale, oy + 6 * scale, scale, scale, 0xd8d8d8);
+        batch.rect(ox + (spr.w - 1) * scale, oy - 1 * scale, scale, scale, 0xf4f4f4);
+        batch.rect(ox, oy + 10 * scale, scale, scale, 0xf4f4f4);
+      }
+      // Glow Core Cat chest beacon
+      if (cat.ssrId === 'glow_core_cat' && pose !== 'nap') {
+        batch.rect(worldX, worldBottomY - 5 * scale, scale, scale, 0xf4f4f4);
+      }
+    }
+
+    if (hasImpostor) {
+      // Comical wiggly glowing alien antenna tips bobbing side-to-side above beanie!
+      const wig = Math.floor(animTime * 6.0) & 1;
+      const ax1 = ox + (wig === 0 ? 5 : 6) * scale;
+      const ax2 = ox + (wig === 0 ? 13 : 12) * scale;
+      batch.rect(ax1, oy - 1 * scale, scale, scale, 0xf4f4f4);
+      batch.rect(ax2, oy - 1 * scale, scale, scale, 0xf4f4f4);
+    }
+
+    if (hasShock) {
+      // Tiny crisp '!' above a startled woken SLACKER
+      batch.rect(worldX, oy - 5 * scale, scale, 2 * scale, 0xf4f4f4);
+      batch.rect(worldX, oy - 2 * scale, scale, scale, 0xf4f4f4);
+    }
+
+    if (hasSleepZ) {
+      // Gentle floating 'z' puff above curled sleeping cat
+      batch.rect(ox + (spr.w - 3) * scale, oy - 3 * scale, 2 * scale, scale, 0xd8d8d8);
+      batch.rect(ox + (spr.w - 2) * scale, oy - 2 * scale, scale, scale, 0xd8d8d8);
+      batch.rect(ox + (spr.w - 3) * scale, oy - 1 * scale, 2 * scale, scale, 0xd8d8d8);
     }
   }
 }

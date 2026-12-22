@@ -6,5 +6,7 @@ v2/shots/
 v2/assets/raw/
 v2/assets/extracted/
 *.log
+__pycache__/
+*.pyc
 .DS_Store
 Thumbs.db

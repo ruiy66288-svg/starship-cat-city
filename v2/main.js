@@ -17,7 +17,7 @@ import {
   getExpandSlotRect, getShipBottomY, getMaxCamY, hitTestShipSlot, getWorldSummary,
 } from './src/world.js';
 import {
-  bakeSpaceBackdrop, renderWorld, THRUSTER_H,
+  createShipSurface, syncShipLayer, renderWorld, THRUSTER_H,
 } from './src/render.js';
 
 setFrame(W, H);
@@ -55,6 +55,7 @@ const warshipV2Scene = (app) => {
   const rng = makeRng(seed);
 
   let state = createInitialState(seed);
+  let shipSurface = null;
   let simTime = 0;
   let camY = 0;
   let targetCamY = 0;
@@ -209,37 +210,38 @@ const warshipV2Scene = (app) => {
   // ---- Environment (strictly lights.k = 1.05 MONO-8 / 0.95 1-BIT) ----
   function buildEnv() {
     const is1Bit = uiState.lightMode === 1;
+    // 1) Environment tuned to match v1 play_mono8.png relief depth & contrast (lights.k strictly 1.05 / 0.95)
     return withUrlEnv({
       palette: is1Bit ? 'mono1bit' : 'mono8',
-      sky: { top: [0.007, 0.007, 0.007], bottom: [0.010, 0.010, 0.010] },
-      ambient: { near: is1Bit ? [0.24, 0.24, 0.24] : [0.10, 0.10, 0.10], far: [0.12, 0.12, 0.12] },
+      sky: { top: [0.007, 0.007, 0.007], bottom: [0.011, 0.011, 0.011] },
+      ambient: { near: is1Bit ? [0.22, 0.22, 0.22] : [0.11, 0.11, 0.11], far: [0.10, 0.10, 0.10] },
       sun: {
-        dir: [-0.42, 0.91],
+        dir: [-0.45, 0.89],
         color: [0.95, 0.95, 0.95],
-        intensity: is1Bit ? 0.80 : 0.30,
-        wrap: 0.58,
-        face: is1Bit ? 0.68 : 0.44,
-        cast: { floor: 0.24, floorFar: 0.55, casterDist: 22 },
+        intensity: is1Bit ? 0.72 : 0.36,
+        wrap: 0.56,
+        face: is1Bit ? 0.64 : 0.46,
+        cast: { floor: 0.25, floorFar: 0.55, casterDist: 22 },
       },
-      gi: { sky: [0.035, 0.035, 0.035], skyBelow: 0.035, emissiveGain: is1Bit ? 0.72 : 1.02 },
+      gi: { sky: [0.04, 0.04, 0.04], skyBelow: 0.04, emissiveGain: is1Bit ? 0.74 : 1.02 },
       fog: { near: [0.01, 0.01, 0.01], far: [0.01, 0.01, 0.01], start: 0.92, density: 0 },
-      dark: 0.36,
+      dark: 0.34,
       darkAmbient: 0.55,
       darkFar: 0,
       lights: {
         k: is1Bit ? 0.95 : 1.05,
-        wobble: is1Bit ? 0.08 : 0.10,
+        wobble: is1Bit ? 0.09 : 0.11,
         soak: is1Bit ? 10 : 12,
         shadow: 4,
         shadowMin: is1Bit ? 0.06 : 0.08,
-        normal: 0.55,
+        normal: 0.62,
         dither: is1Bit ? 0.24 : 0.035,
       },
-      bloom: { threshold: is1Bit ? 1.45 : 1.05, intensity: is1Bit ? 0.04 : 0.32, radius: is1Bit ? 4 : 5, halo: 0 },
+      bloom: { threshold: is1Bit ? 1.45 : 1.02, intensity: is1Bit ? 0.04 : 0.42, radius: is1Bit ? 4 : 5, halo: 0 },
       toe: [0.006, 0.006, 0.006, 4],
       litClamp: is1Bit ? 0.94 : 1.00,
-      emissiveGain: is1Bit ? 0.28 : 0.42,
-      grade: { exposure: is1Bit ? 1.18 : 1.0, saturation: 0, contrast: is1Bit ? 1.06 : 1.08, dither: is1Bit ? 0.96 : 0.32 },
+      emissiveGain: is1Bit ? 0.30 : 0.48,
+      grade: { exposure: is1Bit ? 1.14 : 1.0, saturation: 0, contrast: is1Bit ? 1.06 : 1.08, dither: is1Bit ? 0.95 : 0.34 },
     });
   }
 
@@ -293,6 +295,7 @@ const warshipV2Scene = (app) => {
     targetCamY = 0;
     uiState.mode = 'idle';
     uiState.selectedSlot = null;
+    if (shipSurface) syncShipLayer(shipSurface, state, app, true);
     showToast('SHIP RESET TO MINUTE-1', 2.0);
     playSfx('weld');
   }
@@ -329,7 +332,7 @@ const warshipV2Scene = (app) => {
 
   function isPointOnShipBody(wx, wy) {
     const shipBot = getShipBottomY(state) + 34 + THRUSTER_H;
-    return wx >= SHIP_X && wx <= SHIP_RIGHT && wy >= DECK0_Y - 10 && wy <= shipBot;
+    return wx >= SHIP_X && wx <= 328 && wy >= DECK0_Y - 10 && wy <= shipBot;
   }
 
   // ---- UI Click Handler (screen coordinates vx, vy) ----
@@ -497,7 +500,7 @@ const warshipV2Scene = (app) => {
   }
 
   const scene = {
-    camera: { x: 0, y: 0 },
+    camera: { x: 0, y: 0, shakeX: 0, shakeY: 0 },
 
     enter() {
       // Load saved ship unless ?reset=1 or ?seed= explicitly requests fresh deterministic run
@@ -509,9 +512,9 @@ const warshipV2Scene = (app) => {
         }
       }
 
-      // Bake tall deep-space starfield backdrop
-      const baked = bakeSpaceBackdrop(seed);
-      app.setLayers(baked);
+      // Build 2-layer scene: deep-space starfield + ringed planet (Z.SKY) and live PixelBuf modular warship (Sobel normals!)
+      shipSurface = createShipSurface(seed);
+      syncShipLayer(shipSurface, state, app, true);
 
       // URL params: ?palette=mono1bit (or ?mode=1bit) & ?debug=light|normal|occluder
       const palParam = String(app.param('palette', '') || app.param('mode', '')).toLowerCase();
@@ -632,15 +635,20 @@ const warshipV2Scene = (app) => {
       scene.camera.y = Math.round(camY);
       state.camY = scene.camera.y;
 
-      // 4) Step simulation world
+      // 4) Step simulation world & sync PixelBuf modular warship layer whenever layout/clutter/synergy changes
       stepWorld(state, dt, rng, hooks);
+      if (shipSurface) {
+        syncShipLayer(shipSurface, state, app, false);
+      }
 
-      // 5) Screen shake driven by world climax events
+      // 5) Screen shake driven by world climax events (read by app.js via camera.shakeX/Y!)
       if (state.shake > 0.1) {
         const mag = state.shake;
-        app.renderer.setScreenShake((rng() - 0.5) * mag * 2, (rng() - 0.5) * mag * 2);
+        scene.camera.shakeX = (rng() - 0.5) * mag * 2;
+        scene.camera.shakeY = (rng() - 0.5) * mag * 2;
       } else {
-        app.renderer.setScreenShake(0, 0);
+        scene.camera.shakeX = 0;
+        scene.camera.shakeY = 0;
       }
 
       // 6) Decay swipe trail & UI-local toast
@@ -697,47 +705,74 @@ const warshipV2Scene = (app) => {
           const rcx = rx + Math.floor(rw / 2);
 
           if (!rm) {
-            const ly = Math.round(deckTopScr + 33);
-            if (ly >= 44 && ly <= hudTop - 10) {
-              font.draw(ui, '+ BUILD', rcx, ly, { font: FONT_TINY, color: cDim, align: 'center' });
+            const ly = Math.round(deckTopScr + 32);
+            if (ly >= 44 && ly <= hudTop - 11) {
+              const bw = 38;
+              const bx = Math.round(rcx - bw / 2);
+              const by = ly - 2;
+              ui.rect(bx, by, bw, 9, 0x141414, 0.94);
+              if (is1Bit) {
+                ui.rect(bx, by, bw, 1, 0xf4f4f4, 0.9);
+                ui.rect(bx, by + 8, bw, 1, 0xf4f4f4, 0.9);
+              }
+              font.draw(ui, '+ BUILD', rcx, ly, { font: FONT_TINY, color: is1Bit ? 0xf4f4f4 : 0xd8d8d8, align: 'center' });
             }
           } else {
             const def = ROOM_TYPES[rm.typeId] || { name: rm.typeId.toUpperCase(), grandName: `GRAND ${rm.typeId.toUpperCase()}` };
             const title = (isMerged ? def.grandName : def.name).toUpperCase();
-            const sy = Math.round(deckTopScr + 4);
+            const sy = Math.round(deckTopScr + 2);
             if (sy >= 42 && sy <= hudTop - 14) {
+              // v1-style crisp chalk-white beveled industrial room placard!
               const label = `${title} L${rm.lv}`;
-              const tagW = Math.min(rw - 24, label.length * 4 + 6);
-              ui.rect(rx + 4, sy, tagW, 9, 0x141414, 0.86);
-              font.draw(ui, label, rx + 6, sy + 2, { font: FONT_TINY, color: 0xf4f4f4 });
+              const tagW = Math.min(rw - 24, label.length * 4 + 8);
+              const px = rx + 4;
+              // 1px dark drop shadow + beveled chalk-white plate (1px notched corners)
+              ui.rect(px + 1, sy + 10, tagW - 2, 1, 0x141414, 0.9);
+              ui.rect(px + 1, sy, tagW - 2, 10, 0xf4f4f4, 1);
+              ui.rect(px, sy + 1, tagW, 8, 0xf4f4f4, 1);
+              font.draw(ui, label, px + Math.floor(tagW / 2), sy + 3, { font: FONT_TINY, color: 0x141414, align: 'center' });
               if (rm.synergies && rm.synergies.length > 0) {
-                ui.rect(rx + rw - 20, sy, 16, 9, 0xf4f4f4, 0.96);
-                font.draw(ui, 'SYN', rx + rw - 18, sy + 2, { font: FONT_TINY, color: 0x141414 });
+                const sx2 = rx + rw - 21;
+                ui.rect(sx2 + 1, sy, 16, 10, 0x141414, 0.95);
+                ui.rect(sx2, sy + 1, 18, 8, 0x141414, 0.95);
+                ui.rect(sx2 + 1, sy, 16, 1, 0xf4f4f4, 1);
+                ui.rect(sx2 + 1, sy + 9, 16, 1, 0xf4f4f4, 1);
+                font.draw(ui, 'SYN', sx2 + 9, sy + 3, { font: FONT_TINY, color: 0xf4f4f4, align: 'center' });
               }
             }
           }
         }
       }
 
-      // `+ EXPAND DECK` Blueprint Label right above bottom thrusters
+      // `+ EXPAND DECK` Blueprint Label right above bottom thrusters (with crisp #141414 backing pill!)
       const expRect = getExpandSlotRect(state);
       const expScrY = Math.round(expRect.y - cam);
       if (expScrY >= 46 && expScrY + expRect.h <= hudTop - 2) {
         const expCost = getExpandDeckCost(state);
         const canAfford = (state.alloy || 0) >= expCost;
-        font.draw(ui, `+ EXPAND DECK ${decks.length + 1} (${expCost})`, expRect.x + Math.floor(expRect.w / 2), expScrY + 11, {
+        const expTxt = `+ EXPAND DECK ${decks.length + 1} (${expCost})`;
+        const expCx = expRect.x + Math.floor(expRect.w / 2);
+        const expPillW = Math.min(expRect.w - 12, expTxt.length * 6 + 12);
+        const expPx = Math.round(expCx - expPillW / 2);
+        const expPy = expScrY + 7;
+        ui.rect(expPx, expPy, expPillW, 14, 0x141414, 0.94);
+        if (is1Bit || canAfford) {
+          ui.rect(expPx, expPy, expPillW, 1, 0xf4f4f4, 0.85);
+          ui.rect(expPx, expPy + 13, expPillW, 1, 0xf4f4f4, 0.85);
+        }
+        font.draw(ui, expTxt, expCx, expScrY + 11, {
           font: FONT_UI,
-          color: canAfford ? 0xf4f4f4 : cDim,
+          color: (canAfford || is1Bit) ? 0xf4f4f4 : cDim,
           align: 'center',
         });
       }
 
-      // Cat Speech Bubbles (from `state.bubbles`, emitted cleanly by cats.js)
+      // Cat Speech Bubbles (anchor 11px bubble BOTTOM at bb.y so bubbles sit cleanly ABOVE 22px chibi hats!)
       const bubbles = state.bubbles || [];
       for (let i = 0; i < bubbles.length; i++) {
         const bb = bubbles[i];
-        const by0 = Math.round(bb.y - cam);
-        if (by0 < 42 || by0 > hudTop - 14) continue;
+        const by0 = Math.round(bb.y - cam) - 11;
+        if (by0 < 40 || by0 > hudTop - 14) continue;
         const txt = String(bb.text || '').toUpperCase();
         if (!txt) continue;
         const tw = txt.length * 4 + 8;

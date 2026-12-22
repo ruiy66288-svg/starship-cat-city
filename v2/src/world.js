@@ -1864,7 +1864,7 @@ export function createInitialState(seed = 7) {
   const evaCat = createCat(rng, {
     deck: 0,
     col: 1,
-    x: SHIP_RIGHT + 18,
+    x: 342,
     y: deckFloorY(0) - 18,
     hat: 'helmet',
     isEva: true,
