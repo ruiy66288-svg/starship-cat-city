@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>深空猫站 — 中央脊柱微缩蚁巢动态原型</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0a0a0c;
+      color: #f4f4f4;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage-wrap {
+      position: relative;
+      width: min(100vw, calc(100vh * 9 / 16));
+      height: min(100vh, calc(100vw * 16 / 9));
+      max-width: 480px;
+      max-height: 854px;
+      background: #0d0d10;
+      box-shadow: 0 0 0 1px #2a2a2f, 0 24px 64px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+    }
+    canvas#game {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas#game:active {
+      cursor: grabbing;
+    }
+    /* Minimal bottom-right prototype test dock (non-intrusive, lets reviewer trigger crisis / drifting pod immediately) */
+    #proto-dock {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+      pointer-events: auto;
+    }
+    .proto-btn {
+      background: rgba(16, 16, 20, 0.86);
+      color: #efefef;
+      border: 1px solid #d8d8d8;
+      border-radius: 3px;
+      padding: 4px 7px;
+      font-size: 11px;
+      line-height: 1.1;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .proto-btn:hover { background: #26262d; }
+    .proto-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+    .proto-btn.active { background: #f4f4f4; color: #111; border-color: #111; }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="game" aria-label="深空猫站微缩蚁巢动态原型"></canvas>
+    <div id="proto-dock" aria-label="原型演练快捷控制">
+      <button class="proto-btn" id="btn-pod" title="立刻招来一截擦肩飘过的发光异形舱">招漂流舱</button>
+      <button class="proto-btn" id="btn-crisis" title="立刻演练微陨石漏气或背阳极寒">演练危机</button>
+      <button class="proto-btn" id="btn-sfx" title="开关机械表微音效">音效:开</button>
+    </div>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
