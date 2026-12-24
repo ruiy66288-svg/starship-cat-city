@@ -1,0 +1,86 @@
+{
+  "version": "v4-nb3-manga-1",
+  "rooms": {
+    "reactor": "assets/rooms/room_reactor.png",
+    "ramen": "assets/rooms/room_ramen.png",
+    "greenhouse": "assets/rooms/room_greenhouse.png",
+    "bunk": "assets/rooms/room_bunk.png",
+    "workshop": "assets/rooms/room_workshop.png"
+  },
+  "pods": {
+    "sphere": "assets/pods/pod_sphere.png",
+    "dome": "assets/pods/pod_dome.png",
+    "tube_pod": "assets/pods/pod_tube.png"
+  },
+  "props": {
+    "crane": "assets/props/top_crane.png",
+    "blindbox": "assets/props/loot_blindbox.png"
+  },
+  "cats": {
+    "bodies": {
+      "white": "assets/cats/body_white.png",
+      "cow": "assets/cats/body_cow.png",
+      "tabby": "assets/cats/body_tabby.png",
+      "siamese": "assets/cats/body_siamese.png",
+      "eva": "assets/cats/body_eva.png"
+    },
+    "hats": {
+      "beanie": "assets/cats/hat_beanie.png",
+      "chef": "assets/cats/hat_chef.png",
+      "hardhat": "assets/cats/hat_hardhat.png",
+      "goggles": "assets/cats/hat_goggles.png",
+      "captain": "assets/cats/hat_captain.png",
+      "helmet": "assets/cats/hat_helmet.png"
+    }
+  },
+  "meta": {
+    "roomSize": [
+      324,
+      222
+    ],
+    "podSize": [
+      324,
+      222
+    ],
+    "propSize": [
+      160,
+      160
+    ],
+    "catSize": [
+      128,
+      128
+    ],
+    "catFootAnchor": [
+      0.5,
+      0.953125
+    ],
+    "catHeadTopY": 0.296875,
+    "hatOffsetY": 0,
+    "hatOffsets": {
+      "beanie": {
+        "offsetX": 0.0,
+        "offsetY": 0.0
+      },
+      "chef": {
+        "offsetX": 0.0,
+        "offsetY": 0.0
+      },
+      "hardhat": {
+        "offsetX": 0.0,
+        "offsetY": 0.0
+      },
+      "goggles": {
+        "offsetX": 0.0,
+        "offsetY": 0.0
+      },
+      "captain": {
+        "offsetX": 0.0,
+        "offsetY": 0.0
+      },
+      "helmet": {
+        "offsetX": 0.0,
+        "offsetY": 0.0
+      }
+    }
+  }
+}

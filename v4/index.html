@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>深空猫站 v4 — 星舰猫城</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #09090c;
+      color: #f6f6f4;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage-wrap {
+      position: relative;
+      width: min(100vw, calc(100vh * 9 / 16));
+      height: min(100vh, calc(100vw * 16 / 9));
+      max-width: 480px;
+      max-height: 854px;
+      background: #0b0b0e;
+      box-shadow: 0 0 0 1px #2c2c34, 0 24px 64px rgba(0, 0, 0, 0.88);
+      overflow: hidden;
+    }
+    canvas#game {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas#game.dragging-cat {
+      cursor: grabbing;
+    }
+    canvas#game.build-mode {
+      cursor: pointer;
+    }
+
+    /* Collapsible compact horizontal bottom-right QA/Review dock — strictly below bottom notice bar (y < H-36) */
+    #review-dock {
+      position: absolute;
+      right: 6px;
+      bottom: 6px;
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: center;
+      gap: 4px;
+      z-index: 20;
+      pointer-events: none;
+    }
+    #review-dock > * {
+      pointer-events: auto;
+    }
+    #dock-panel {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 5px;
+      background: rgba(11, 11, 14, 0.94);
+      border: 1.2px solid #e4e4df;
+      border-radius: 4px;
+      box-shadow: 2px 2px 0 #000;
+    }
+    #review-dock.collapsed #dock-panel {
+      display: none;
+    }
+    .dock-btn {
+      background: rgba(18, 18, 22, 0.95);
+      color: #f4f4f0;
+      border: 1px solid #d4d4cf;
+      border-radius: 3px;
+      padding: 3px 5px;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 #000;
+      transition: transform 0.08s ease, background 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+    .dock-btn:hover {
+      background: #2a2a33;
+    }
+    .dock-btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 0.5px 0.5px 0 #000;
+    }
+    .dock-btn.active {
+      background: #f6f6f4;
+      color: #111114;
+      border-color: #111114;
+    }
+    .dock-btn.danger {
+      border-color: #9e9ea6;
+      color: #d8d8d4;
+    }
+    #btn-dock-toggle {
+      font-size: 10px;
+      padding: 3px 7px;
+      opacity: 0.85;
+      background: rgba(14, 14, 18, 0.84);
+    }
+    #btn-dock-toggle:hover {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="game" aria-label="深空猫站 v4 — 9:16 竖屏中央脊柱猫城"></canvas>
+    <div id="review-dock" class="collapsed" aria-label="演练与测试快捷栏">
+      <div id="dock-panel">
+        <button class="dock-btn" id="btn-heavy-haul" title="触发站顶超载电磁截留（巨型盲盒 / 异形奇观舱轮换）">盲盒/奇观</button>
+        <button class="dock-btn" id="btn-fast-eva" title="速通当前气闸宇航猫拾荒进度（+30s）">速通拾荒</button>
+        <button class="dock-btn" id="btn-sfx" title="开关机械微音效">音效:开</button>
+        <button class="dock-btn danger" id="btn-reset-save" title="清除本地存档并重开">重置存档</button>
+      </div>
+      <button class="dock-btn" id="btn-dock-toggle" aria-expanded="false" title="展开/收起演练栏">≡ 演练</button>
+    </div>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
