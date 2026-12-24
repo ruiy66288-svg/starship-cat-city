@@ -1,0 +1,143 @@
+{
+  "version": "v5-pixel-props-1",
+  "scale": 2,
+  "roomInner": {
+    "floorY": 128,
+    "ceilY": 18,
+    "leftX": 16,
+    "rightX": 200
+  },
+  "shell": {
+    "wall_bright": {
+      "path": "assets/shell/wall_bright.png",
+      "w": 216,
+      "h": 148,
+      "name": "标准亮舱",
+      "floorY": 128,
+      "ceilY": 18
+    },
+    "wall_glass": {
+      "path": "assets/shell/wall_glass.png",
+      "w": 216,
+      "h": 148,
+      "name": "玻璃温室",
+      "floorY": 128,
+      "ceilY": 20
+    },
+    "wall_dark": {
+      "path": "assets/shell/wall_dark.png",
+      "w": 216,
+      "h": 148,
+      "name": "停电暗舱",
+      "floorY": 128,
+      "ceilY": 18
+    },
+    "spine_segment": {
+      "path": "assets/shell/spine_segment.png",
+      "w": 104,
+      "h": 148,
+      "name": "中央电梯井"
+    },
+    "elevator_cab": {
+      "path": "assets/shell/elevator_cab.png",
+      "w": 76,
+      "h": 92,
+      "name": "玻璃电梯厢"
+    },
+    "pod_sphere_shell": {
+      "path": "assets/shell/pod_sphere_shell.png",
+      "w": 216,
+      "h": 168,
+      "name": "零重力球舱",
+      "centerX": 122,
+      "centerY": 84,
+      "radius": 68
+    },
+    "pod_dome_shell": {
+      "path": "assets/shell/pod_dome_shell.png",
+      "w": 216,
+      "h": 168,
+      "name": "天文穹顶舱",
+      "floorY": 130
+    }
+  },
+  "props": {
+    "reactor": {
+      "path": "assets/props/prop_reactor.png",
+      "w": 84,
+      "h": 96,
+      "slot": "floor",
+      "name": "等离子反应堆"
+    },
+    "ramen_bar": {
+      "path": "assets/props/prop_ramen_bar.png",
+      "w": 120,
+      "h": 78,
+      "slot": "floor",
+      "name": "猫鱼拉面吧"
+    },
+    "planter": {
+      "path": "assets/props/prop_planter.png",
+      "w": 88,
+      "h": 66,
+      "slot": "floor",
+      "name": "猫薄荷花箱"
+    },
+    "hanging_pots": {
+      "path": "assets/props/prop_hanging_pots.png",
+      "w": 60,
+      "h": 56,
+      "slot": "ceiling",
+      "name": "悬吊陶盆"
+    },
+    "cardboard": {
+      "path": "assets/props/prop_cardboard.png",
+      "w": 88,
+      "h": 72,
+      "slot": "floor",
+      "name": "纸箱猫窝"
+    },
+    "workbench": {
+      "path": "assets/props/prop_workbench.png",
+      "w": 92,
+      "h": 86,
+      "slot": "floor",
+      "name": "维修工作台"
+    },
+    "window": {
+      "path": "assets/props/prop_window.png",
+      "w": 52,
+      "h": 52,
+      "slot": "wall",
+      "name": "圆舷窗"
+    },
+    "fish_sign": {
+      "path": "assets/props/prop_fish_sign.png",
+      "w": 62,
+      "h": 46,
+      "slot": "wall",
+      "name": "小鱼招牌"
+    },
+    "telescope": {
+      "path": "assets/props/prop_telescope.png",
+      "w": 96,
+      "h": 84,
+      "slot": "floor",
+      "name": "天文望远镜"
+    },
+    "top_crane": {
+      "path": "assets/props/prop_top_crane.png",
+      "w": 148,
+      "h": 112,
+      "slot": "roof",
+      "name": "电磁抓斗吊机"
+    },
+    "blindbox": {
+      "path": "assets/props/prop_blindbox.png",
+      "w": 64,
+      "h": 64,
+      "slot": "space",
+      "name": "星际补给盲盒"
+    }
+  }
+}

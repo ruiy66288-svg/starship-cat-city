@@ -1,0 +1,95 @@
+{
+  "version": "v5-nb3-pixel-cats-1",
+  "size": [
+    128,
+    128
+  ],
+  "footAnchor": [
+    0.5,
+    0.92
+  ],
+  "headTopY": 42,
+  "hatOffsetY": 0,
+  "bodies": {
+    "cream": {
+      "path": "assets/cats/body_cream.png",
+      "name": "奶油白猫",
+      "w": 128,
+      "h": 128
+    },
+    "ginger": {
+      "path": "assets/cats/body_ginger.png",
+      "name": "暖橘斑猫",
+      "w": 128,
+      "h": 128
+    },
+    "calico": {
+      "path": "assets/cats/body_calico.png",
+      "name": "三花猫",
+      "w": 128,
+      "h": 128
+    },
+    "tuxedo": {
+      "path": "assets/cats/body_tuxedo.png",
+      "name": "奶牛黑猫",
+      "w": 128,
+      "h": 128
+    },
+    "tabby": {
+      "path": "assets/cats/body_tabby.png",
+      "name": "灰虎斑猫",
+      "w": 128,
+      "h": 128
+    },
+    "eva": {
+      "path": "assets/cats/body_eva.png",
+      "name": "宇航员猫",
+      "w": 128,
+      "h": 128
+    }
+  },
+  "hats": {
+    "beanie": {
+      "path": "assets/cats/hat_beanie.png",
+      "name": "砖红毛线帽",
+      "w": 128,
+      "h": 128,
+      "hatOffsetY": 0
+    },
+    "chef": {
+      "path": "assets/cats/hat_chef.png",
+      "name": "主厨高帽",
+      "w": 128,
+      "h": 128,
+      "hatOffsetY": 0
+    },
+    "hardhat": {
+      "path": "assets/cats/hat_hardhat.png",
+      "name": "工程安全帽",
+      "w": 128,
+      "h": 128,
+      "hatOffsetY": 0
+    },
+    "goggles": {
+      "path": "assets/cats/hat_goggles.png",
+      "name": "飞行员护目镜",
+      "w": 128,
+      "h": 128,
+      "hatOffsetY": 0
+    },
+    "captain": {
+      "path": "assets/cats/hat_captain.png",
+      "name": "舰长帽",
+      "w": 128,
+      "h": 128,
+      "hatOffsetY": 0
+    },
+    "helmet": {
+      "path": "assets/cats/hat_helmet.png",
+      "name": "太空玻璃头盔",
+      "w": 128,
+      "h": 128,
+      "hatOffsetY": 0
+    }
+  }
+}
